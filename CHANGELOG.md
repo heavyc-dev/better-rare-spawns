@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.2
+## 1.3.0
 
 Sharing
 - A rare's name from another player is refused when it contains a line break or other control character. Such
