@@ -266,6 +266,18 @@ check("scan macro within the length limit", #text <= 255 and covered >= 1)
 T.Advance(3)
 check("secure button carries the macro", BetterRareSpawnsScan:GetAttribute("macrotext") == text)
 
+check("scan macro is made at first login", #T.macros == 1 and T.macros[1].name == "BRS Scan"
+	and ns.db.scanMacroMade == true and Said("Made a macro called") == 1)
+T.macros = {}
+check("a deleted macro is not made again by itself", ns.Scan.AutoMacro() == false and #T.macros == 0)
+ns.db.scanMacroMade = nil
+T.macrosFull = true
+check("no macro by itself when the list is full", ns.Scan.AutoMacro() == false and #T.macros == 0
+	and ns.db.scanMacroMade == nil)
+T.macrosFull = nil
+T.combat = true
+check("no macro by itself in combat", ns.Scan.AutoMacro() == false and #T.macros == 0)
+T.combat = false
 SlashCmdList.BETTERRARESPAWNS("macro")
 check("scan macro is made and picked up", #T.macros == 1 and T.cursorMacro == 1
 	and T.macros[1].body:find("/click BetterRareSpawnsScan", 1, true) ~= nil)

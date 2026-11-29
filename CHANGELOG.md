@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- `/brs macro` puts a scan macro on your cursor, to drop on an action bar. It does the same as the scan key
-  and follows you the same way, for those who would rather click a button or keep the key they already use.
+- A macro called "BRS Scan" is made at first login when a general macro slot is free. Drop it on an action
+  bar: it does the same as the scan key and follows you the same way, for those who would rather click a
+  button or keep the key they already use. Delete it and it stays gone.
+- `/brs macro` puts that macro on your cursor, making it again if needed.
 
 ## 1.3.0
 

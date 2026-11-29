@@ -129,30 +129,78 @@ local MACRO_ICON = "INV_Misc_Spyglass_02"
 -- both, targeting twice does no harm.
 local MACRO_BODY = "/click BetterRareSpawnsScan LeftButton 1\n/click BetterRareSpawnsScan"
 
---- Makes sure the macro exists and puts it on the cursor, ready to be dropped
---- on an action bar. Returns true, or false and the reason.
-function Scan.PickupMacro()
-	if not (CreateMacro and GetMacroIndexByName and PickupMacro) then
-		return false, "This client does not let addons create macros."
+--- True when the general macro tab has room, or when the client cannot say.
+local function HasFreeSlot()
+	if not GetNumMacros then
+		return true
+	end
+	local used = GetNumMacros()
+	return not used or used < (MAX_ACCOUNT_MACROS or 120)
+end
+
+--- Makes sure the macro exists. Returns its index, or nil and the reason.
+local function EnsureMacro()
+	if not (CreateMacro and GetMacroIndexByName) then
+		return nil, "This client does not let addons create macros."
 	end
 	if InCombatLockdown() then
-		return false, "Macros cannot be changed in combat."
+		return nil, "Macros cannot be changed in combat."
 	end
 	local index = GetMacroIndexByName(MACRO_NAME)
-	if not index or index == 0 then
-		local ok, created = pcall(CreateMacro, MACRO_NAME, MACRO_ICON, MACRO_BODY)
-		index = ok and created or nil
-		if not index or index == 0 then
-			return false, "No free macro slot. Delete a macro and try again."
+	if index and index ~= 0 then
+		if EditMacro and GetMacroBody and GetMacroBody(index) ~= MACRO_BODY then
+			EditMacro(index, nil, nil, MACRO_BODY)
 		end
-	elseif EditMacro and GetMacroBody and GetMacroBody(index) ~= MACRO_BODY then
-		EditMacro(index, nil, nil, MACRO_BODY)
+		return index
+	end
+	if HasFreeSlot() then
+		local ok, created = pcall(CreateMacro, MACRO_NAME, MACRO_ICON, MACRO_BODY)
+		if ok and created and created ~= 0 then
+			ns.db.scanMacroMade = true
+			return created
+		end
+	end
+	return nil, "No free macro slot. Delete a macro and try again."
+end
+
+--- Puts the macro on the cursor, ready to be dropped on an action bar.
+--- Returns true, or false and the reason.
+function Scan.PickupMacro()
+	if not PickupMacro then
+		return false, "This client does not let addons create macros."
+	end
+	local index, reason = EnsureMacro()
+	if not index then
+		return false, reason
 	end
 	PickupMacro(index)
 	return true
 end
 
+--- Makes the macro once per account without being asked, when a slot is free.
+--- A player who deletes it afterwards does not get it back at the next login:
+--- `/brs macro` is there for that. Returns true when a macro was made.
+function Scan.AutoMacro()
+	if ns.db.scanMacroMade or not Settings().enabled or InCombatLockdown() then
+		return false
+	end
+	if not (GetMacroIndexByName and HasFreeSlot()) then
+		return false
+	end
+	local existing = GetMacroIndexByName(MACRO_NAME)
+	if existing and existing ~= 0 then
+		ns.db.scanMacroMade = true
+		return false
+	end
+	if not EnsureMacro() then
+		return false
+	end
+	ns.Print("Made a macro called \"" .. MACRO_NAME .. "\" (in /macro) that targets rares near you. Drop it on an action bar, or delete it if you use the scan key.")
+	return true
+end
+
 ns.Listen("READY", function()
+	Scan.AutoMacro()
 	button = CreateFrame("Button", "BetterRareSpawnsScan", UIParent, "SecureActionButtonTemplate")
 	button:RegisterForClicks("AnyUp", "AnyDown")
 	button:SetAttribute("type", "macro")
@@ -171,4 +219,7 @@ ns.Listen("RARES_CHANGED", MarkDirty)
 ns.Listen("SETTINGS_CHANGED", MarkDirty)
 ns.Listen("RARE_UPDATED", MarkDirty)
 ns.OnEvent("ZONE_CHANGED_NEW_AREA", MarkDirty)
-ns.OnEvent("PLAYER_REGEN_ENABLED", MarkDirty)
+ns.OnEvent("PLAYER_REGEN_ENABLED", function()
+	dirty = true
+	Scan.AutoMacro() -- a login in combat could not make it
+end)

@@ -304,6 +304,8 @@ function GetMacroIndexByName(name)
 	end
 	return 0
 end
+MAX_ACCOUNT_MACROS = 120
+function GetNumMacros() return T.macrosFull and MAX_ACCOUNT_MACROS or #T.macros, 0 end
 function GetMacroBody(index) return T.macros[index] and T.macros[index].body end
 function CreateMacro(name, icon, body)
 	if T.macrosFull then return nil end

@@ -11,7 +11,8 @@ No libraries, no bundled art besides the addon icon, about 430 KB.
   client classifies as rare or rare elite is learned on sight, so it works with no database at all.
 - **Scan key** (Key Bindings > AddOns): one key that tries to target every rare near you. Uses no macro
   slot. The list follows you as you move and puts the most likely rares first. Prefer a bar button?
-  `/brs macro` puts a macro on your cursor that does the same.
+  A "BRS Scan" macro that does the same is made at first login when a slot is free; `/brs macro` puts it
+  on your cursor.
 - **Respawn timers** learned from what you witness (death, then the next spawn), kept per layer.
 - **World map pins** coloured by state: up, window open, overdue, dead, unknown. Pins that would overlap
   merge into one counted pin and split when you zoom in. Continent maps show only rares worth the trip.
