@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.2.2
+
+Sharing
+- A rare's name from another player is refused when it contains a line break or other control character. Such
+  a name could have added a command of its own to the alert card's and the scan key's targeting macro.
+- A sighting that arrives just after the rare's death no longer raises an alert for it.
+- An old death heard in a guild sync only sets the timer. It no longer stops tracking or closes the alert card,
+  and neither does a death on another layer.
+- A respawn time measured by someone else can refine a window you measured, but not move it far. Where you
+  have measured nothing it is shown as a guild window, as before.
+- A creature that was reported as a rare and turned out not to be one is not learned again in the same session.
+
+Timers
+- Time spent on another layer no longer counts as a measured respawn when you come back.
+- A sighting on another map no longer keeps the coordinates of the previous one.
+
+Journal
+- `/brs journal <text>` shows the text in the search box, so the filter can be cleared there.
+- A rare's page shows new drops after you loot it, without having to open another page first.
+- The Hide / Unhide button changes its label at once.
+
+Other
+- The zone list is redrawn once for a burst of updates (a guild sync) instead of once per message.
+- "WANTED" notices and shift-click to chat use the client's current functions.
+- `/brs debug` is gone: it switched nothing.
+
 ## 1.2.1
 
 - The X on the alert card now closes it in combat too. Before, the card stayed until the fight was over.

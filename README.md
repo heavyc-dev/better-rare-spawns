@@ -3,7 +3,7 @@
 # BetterRareSpawns
 
 A rare spawn tracker for World of Warcraft (built and tested against the `wowf` client, Interface 16001).
-No libraries, no bundled art, about 200 KB.
+No libraries, no bundled art besides the addon icon, about 430 KB.
 
 ## What it does
 
@@ -79,7 +79,8 @@ have met the rare.
 
 Every window is drawn with the game's own art and frame templates, referenced by path: the spellbook frame
 for the journal, tooltip borders for the hover card, alert and zone list, the dialog box for options, panel
-buttons, check boxes, the minimap button ring for map pins. The addon ships no textures.
+buttons, check boxes, the minimap button ring for map pins. The addon ships no textures of its own
+besides its icon.
 
 ## Install
 
