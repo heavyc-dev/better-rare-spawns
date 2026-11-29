@@ -116,6 +116,42 @@ function Scan.Update(force)
 	Scan.count, Scan.total = count, total
 end
 
+--------------------------------------------------------------------------------
+-- Action bar macro: for players who would rather have the scan on a bar
+-- button than on a key of its own. The macro only clicks the secure button,
+-- so its text never changes and the list still follows the player.
+--------------------------------------------------------------------------------
+
+local MACRO_NAME = "BRS Scan"
+local MACRO_ICON = "INV_Misc_Spyglass_02"
+-- Which of the two lines the secure button accepts depends on whether the
+-- client casts on key down. The other one is ignored; on clients that accept
+-- both, targeting twice does no harm.
+local MACRO_BODY = "/click BetterRareSpawnsScan LeftButton 1\n/click BetterRareSpawnsScan"
+
+--- Makes sure the macro exists and puts it on the cursor, ready to be dropped
+--- on an action bar. Returns true, or false and the reason.
+function Scan.PickupMacro()
+	if not (CreateMacro and GetMacroIndexByName and PickupMacro) then
+		return false, "This client does not let addons create macros."
+	end
+	if InCombatLockdown() then
+		return false, "Macros cannot be changed in combat."
+	end
+	local index = GetMacroIndexByName(MACRO_NAME)
+	if not index or index == 0 then
+		local ok, created = pcall(CreateMacro, MACRO_NAME, MACRO_ICON, MACRO_BODY)
+		index = ok and created or nil
+		if not index or index == 0 then
+			return false, "No free macro slot. Delete a macro and try again."
+		end
+	elseif EditMacro and GetMacroBody and GetMacroBody(index) ~= MACRO_BODY then
+		EditMacro(index, nil, nil, MACRO_BODY)
+	end
+	PickupMacro(index)
+	return true
+end
+
 ns.Listen("READY", function()
 	button = CreateFrame("Button", "BetterRareSpawnsScan", UIParent, "SecureActionButtonTemplate")
 	button:RegisterForClicks("AnyUp", "AnyDown")

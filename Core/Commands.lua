@@ -10,6 +10,7 @@ local HELP = {
 	"/brs test - fire a test alert",
 	"/brs find <name> - waypoint to a rare by name",
 	"/brs untrack - stop tracking and remove the waypoint",
+	"/brs macro - scan macro for an action bar, instead of the scan key",
 	"/brs camp - camp bar for the nearest spawn point (again to close)",
 	"/brs want <name> - add or remove a rare from the wanted list",
 	"/brs sync - ask the guild for its timers now",
@@ -117,6 +118,15 @@ function commands.untrack()
 		ns.Print("Stopped tracking " .. Rares.Name(tracked.id) .. ".")
 	else
 		ns.Print("Nothing is being tracked.")
+	end
+end
+
+function commands.macro()
+	local ok, reason = ns.Scan.PickupMacro()
+	if ok then
+		ns.Print("The scan macro is on your cursor: drop it on an action bar. It does the same as the scan key.")
+	else
+		ns.Print(reason)
 	end
 end
 

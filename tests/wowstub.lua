@@ -297,6 +297,25 @@ function GetBindingAction(key) return T.bindings[key] or "" end
 function SetBinding(key, command) T.bindings[key] = command return true end
 function SaveBindings() T.bindingsSaved = true end
 function GetCurrentBindingSet() return 1 end
+T.macros = {}
+function GetMacroIndexByName(name)
+	for index, macro in ipairs(T.macros) do
+		if macro.name == name then return index end
+	end
+	return 0
+end
+function GetMacroBody(index) return T.macros[index] and T.macros[index].body end
+function CreateMacro(name, icon, body)
+	if T.macrosFull then return nil end
+	T.macros[#T.macros + 1] = { name = name, icon = icon, body = body }
+	return #T.macros
+end
+function EditMacro(index, name, icon, body)
+	local macro = T.macros[index]
+	macro.name, macro.icon, macro.body = name or macro.name, icon or macro.icon, body or macro.body
+	return index
+end
+function PickupMacro(index) T.cursorMacro = index end
 function CreateVector2D(x, y) return { x = x, y = y, GetXY = function() return x, y end } end
 ChatFrameUtil = {
 	GetActiveWindow = function() return nil end,

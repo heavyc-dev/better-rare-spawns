@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `/brs macro` puts a scan macro on your cursor, to drop on an action bar. It does the same as the scan key
+  and follows you the same way, for those who would rather click a button or keep the key they already use.
+
 ## 1.3.0
 
 Sharing

@@ -266,6 +266,20 @@ check("scan macro within the length limit", #text <= 255 and covered >= 1)
 T.Advance(3)
 check("secure button carries the macro", BetterRareSpawnsScan:GetAttribute("macrotext") == text)
 
+SlashCmdList.BETTERRARESPAWNS("macro")
+check("scan macro is made and picked up", #T.macros == 1 and T.cursorMacro == 1
+	and T.macros[1].body:find("/click BetterRareSpawnsScan", 1, true) ~= nil)
+T.cursorMacro = nil
+SlashCmdList.BETTERRARESPAWNS("macro")
+check("asking again reuses the macro", #T.macros == 1 and T.cursorMacro == 1)
+T.combat = true
+T.cursorMacro = nil
+check("no macro in combat", ns.Scan.PickupMacro() == false and T.cursorMacro == nil)
+T.combat = false
+T.macros, T.macrosFull = {}, true
+check("full macro list is reported", ns.Scan.PickupMacro() == false and #T.macros == 0)
+T.macrosFull = nil
+
 for i = 1, 40 do
 	ns.Rares.Learn(2000 + i, { name = "Crowded Rare Number " .. i, rank = "rare", map = 1429, x = 40 + (i % 5), y = 40 + i })
 end
