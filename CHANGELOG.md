@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.1
 
 - A macro called "BRS Scan" is made at first login when a general macro slot is free. Drop it on an action
   bar: it does the same as the scan key and follows you the same way, for those who would rather click a
