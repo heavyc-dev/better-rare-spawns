@@ -65,11 +65,6 @@ function commands.forget()
 	ns.Print("Timers and sightings cleared.")
 end
 
-function commands.debug()
-	ns.db.settings.debug = not ns.db.settings.debug
-	ns.Print("Debug " .. (ns.db.settings.debug and "on" or "off"))
-end
-
 function commands.stats()
 	local learned, samples = 0, 0
 	for _ in pairs(ns.db.learned) do
@@ -82,38 +77,6 @@ function commands.stats()
 		Rares.Count(), learned, samples, ns.currentShard or "unknown"))
 	if ns.Scan.count then
 		ns.Print(string.format("Scan key covers %d of %d nearby rares.", ns.Scan.count, ns.Scan.total or 0))
-	end
-end
-
-function commands.find(rest)
-	local query = strlower(strtrim(rest or ""))
-	if query == "" then
-		ns.Print("Usage: /brs find <part of a name>")
-		return
-	end
-	local best
-	for npcID in pairs(Rares.All()) do
-		local name = strlower(Rares.Name(npcID))
-		if name == query then
-			best = npcID
-			break
-		elseif not best and strfind(name, query, 1, true) then
-			best = npcID
-		end
-	end
-	if best then
-		Status.SetWaypoint(best)
-	else
-		ns.Print("No rare matches \"" .. query .. "\".")
-	end
-end
-
-function commands.untrack()
-	local tracked = ns.tracked
-	if tracked and Status.ClearWaypoint() then
-		ns.Print("Stopped tracking " .. Rares.Name(tracked.id) .. ".")
-	else
-		ns.Print("Nothing is being tracked.")
 	end
 end
 
@@ -132,6 +95,29 @@ local function FindByName(rest)
 		end
 	end
 	return best
+end
+
+function commands.find(rest)
+	local query = strlower(strtrim(rest or ""))
+	if query == "" then
+		ns.Print("Usage: /brs find <part of a name>")
+		return
+	end
+	local best = FindByName(query)
+	if best then
+		Status.SetWaypoint(best)
+	else
+		ns.Print("No rare matches \"" .. query .. "\".")
+	end
+end
+
+function commands.untrack()
+	local tracked = ns.tracked
+	if tracked and Status.ClearWaypoint() then
+		ns.Print("Stopped tracking " .. Rares.Name(tracked.id) .. ".")
+	else
+		ns.Print("Nothing is being tracked.")
+	end
 end
 
 function commands.camp()

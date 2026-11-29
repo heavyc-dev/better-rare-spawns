@@ -23,9 +23,6 @@ local frame
 local blocks = {}
 local current -- { anchor = frame, items = { { id, map, x, y }, ... } }
 
-local function Hex(r, g, b)
-	return string.format("|cff%02x%02x%02x", r * 255, g * 255, b * 255)
-end
 local GREY = "|cff9a9a9a"
 local WHITE = "|cffffffff"
 

@@ -8,7 +8,6 @@ ns.MinimapPins = MinimapPins
 local Util, Rares, Respawn, Status, Card = ns.Util, ns.Rares, ns.Respawn, ns.Status, ns.Card
 
 local PIN_SIZE = 11
-local CIRCLE_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 -- View radius in yards per zoom level, for clients without C_Minimap.GetViewRadius.
 local RADIUS = { [0] = 233.3, 200, 166.7, 133.3, 100, 66.7 }
 
@@ -23,27 +22,11 @@ local function Settings()
 	return ns.db.settings.minimap
 end
 
-local function Circle(parent, layer, inset)
-	local texture = parent:CreateTexture(nil, layer)
-	texture:SetPoint("TOPLEFT", inset, -inset)
-	texture:SetPoint("BOTTOMRIGHT", -inset, inset)
-	texture:SetColorTexture(1, 1, 1, 1)
-	if parent.CreateMaskTexture then
-		local ok, mask = pcall(parent.CreateMaskTexture, parent)
-		if ok and mask then
-			mask:SetTexture(CIRCLE_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-			mask:SetAllPoints(texture)
-			texture:AddMaskTexture(mask)
-		end
-	end
-	return texture
-end
-
 local function CreatePin(index)
 	local pin = CreateFrame("Frame", nil, holder)
 	pin:SetSize(PIN_SIZE, PIN_SIZE)
-	pin.border = Circle(pin, "BORDER", 0)
-	pin.fill = Circle(pin, "ARTWORK", 1.5)
+	pin.border = ns.Style.Disc(pin, "BORDER", 0)
+	pin.fill = ns.Style.Disc(pin, "ARTWORK", 1.5)
 
 	-- Hover only: clicks keep going to the minimap.
 	pin:EnableMouse(true)

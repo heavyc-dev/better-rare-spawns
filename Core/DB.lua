@@ -7,7 +7,6 @@ ns.DB = DB
 DB.SCHEMA = 3
 
 local defaults = {
-	debug = false,
 	detect = {
 		nameplate = true,
 		mouseover = true,

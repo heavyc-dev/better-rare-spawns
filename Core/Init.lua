@@ -110,12 +110,6 @@ function ns.Print(...)
 	end
 end
 
-function ns.Debug(...)
-	if ns.db and ns.db.settings.debug then
-		ns.Print("|cff888888[debug]|r", ...)
-	end
-end
-
 -------------------------------------------------------------------------------
 -- Deferred work that touches protected frames: runs now, or once combat ends.
 -------------------------------------------------------------------------------
