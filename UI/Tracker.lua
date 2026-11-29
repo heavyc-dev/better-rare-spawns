@@ -13,6 +13,7 @@ local MAX_ROWS = 14
 local HEADER = 28
 
 local frame
+local dirty = false -- something changed: redraw soon, once, however many messages came
 local rows = {}
 local ACTIVE = { up = true, overdue = true, window = true, seen = true, dead = true }
 
@@ -123,6 +124,7 @@ function Tracker.Refresh()
 	if not frame or not frame:IsShown() then
 		return
 	end
+	dirty = false
 	local items, mapID = Collect()
 	local shown = math.min(#items, MAX_ROWS)
 
@@ -220,7 +222,7 @@ local function Create()
 	local elapsed = 0
 	frame:SetScript("OnUpdate", function(_, delta)
 		elapsed = elapsed + delta
-		if elapsed >= 1 then
+		if elapsed >= 1 or (dirty and elapsed >= 0.2) then
 			elapsed = 0
 			Tracker.Refresh()
 		end
@@ -250,8 +252,12 @@ ns.Listen("READY", function()
 	end
 end)
 
-ns.Listen("RARES_CHANGED", Tracker.Refresh)
-ns.Listen("RARE_UPDATED", Tracker.Refresh)
+-- A guild sync is dozens of these in a row: the list is drawn once for all.
+local function MarkDirty()
+	dirty = true
+end
+ns.Listen("RARES_CHANGED", MarkDirty)
+ns.Listen("RARE_UPDATED", MarkDirty)
 ns.Listen("SETTINGS_CHANGED", function()
 	if frame then
 		frame:SetScale(Settings().scale)

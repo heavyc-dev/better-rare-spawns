@@ -493,6 +493,7 @@ end
 -------------------------------------------------------------------------------
 
 local dropList, dropOffset = {}, 0
+local dropsFor, dropsStale -- the rare dropList was built for; true when it may be out of date
 
 local function SortDrops()
 	for _, drop in ipairs(dropList) do
@@ -649,9 +650,16 @@ local function RenderDetail()
 		if detail.model.SetFacing then
 			detail.model:SetFacing(0)
 		end
+	end
 
+	-- The drop list is read again for another rare, and for the same one once
+	-- something may have been added to it (loot, an import, a reopened book).
+	if dropsFor ~= npcID or dropsStale then
+		if dropsFor ~= npcID then
+			dropOffset = 0
+		end
+		dropsFor, dropsStale = npcID, false
 		dropList = Rares.Drops(npcID)
-		dropOffset = 0
 		for _, drop in ipairs(dropList) do
 			RequestItem(drop.id)
 		end
@@ -755,6 +763,11 @@ end
 
 function Journal.SetSearch(text)
 	text = text or ""
+	-- Called from the slash command too: the box has to show what filters the
+	-- list, or the filter could not be cleared from it.
+	if frame and frame.search:GetText() ~= text then
+		frame.search:SetText(text)
+	end
 	if filter.search == text then
 		return
 	end
@@ -1102,6 +1115,7 @@ local function CreateDetail()
 	detail.hide = Style.Button(detail, "Hide", 56, 20, function()
 		if selected then
 			Rares.SetIgnored(selected, not Rares.IsIgnored(selected))
+			detail.hide:SetText(Rares.IsIgnored(selected) and "Unhide" or "Hide")
 		end
 	end)
 	detail.hide:SetPoint("LEFT", link, "RIGHT", 4, 0)
@@ -1217,6 +1231,7 @@ local function Create()
 	frame:SetScript("OnHide", function()
 		Style.Sound("close")
 		Card.Hide()
+		dropsStale = true
 	end)
 
 	for _, dropdown in ipairs(frame.dropdowns) do
@@ -1274,6 +1289,14 @@ ns.Listen("OPEN_JOURNAL", function(npcID)
 end)
 ns.Listen("RARES_CHANGED", function()
 	stale = true
+	dropsStale = true
+end)
+-- Loot taken while a rare's page is open may be a drop it did not list yet.
+ns.OnEvent("LOOT_CLOSED", function()
+	dropsStale = true
+	if selected and Journal.IsShown() then
+		stale = true
+	end
 end)
 ns.Listen("RARE_UPDATED", function()
 	stale = true

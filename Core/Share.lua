@@ -19,6 +19,7 @@ local PREFIX = "BRS1"
 local SEND_GAP = 60 -- seconds between two messages about the same thing
 local SAMPLE_GAP = 600 -- seconds between samples accepted from one sender per rare
 local MAX_AGE = 6 * 3600 -- a death older than this says nothing useful
+local FRESH_DEATH = 60 -- seconds: a death reported this soon counts as "just died"
 local SYNC_DEATHS = 15 -- most recent deaths sent in one answer
 local SYNC_GAP = 120 -- seconds between two answers from this client
 local LIVE_QUEUE = 10 -- live messages waiting at most
@@ -188,8 +189,10 @@ function handlers.S(from, npcID, mapID, x, y, shard, rank, name)
 		if not ns.db.settings.detect.learn or (taught[from] or 0) >= LEARN_PER_SENDER then
 			return
 		end
-		-- "|" starts a UI escape (textures, colours, links): never from a peer.
-		if not name or name == "" or #name > 60 or strfind(name, "|", 1, true) then
+		-- "|" starts a UI escape (textures, colours, links), and the name ends
+		-- up in /targetexact macros, where a line break would start a new
+		-- command: neither ever comes from a peer.
+		if not name or name == "" or #name > 60 or strfind(name, "[%c|]") then
 			return
 		end
 		taught[from] = (taught[from] or 0) + 1
@@ -197,13 +200,20 @@ function handlers.S(from, npcID, mapID, x, y, shard, rank, name)
 		-- until a creature here shows its own classification, which either
 		-- confirms it or makes Detect forget it.
 		Rares.Learn(npcID, { name = name, rank = rank, map = mapID, x = x, y = y, remote = true, unconfirmed = true })
+		-- Already seen here and found not to be a rare: not learned again.
+		if not Rares.Get(npcID) then
+			return
+		end
 	end
 	if Rares.IsIgnored(npcID) then
 		return
 	end
 
 	local info = { shard = shard, map = mapID, x = x, y = y, by = from, src = "report", t = GetServerTime() }
-	Respawn.RecordSeen(npcID, info)
+	-- A report that arrives just after the death describes the rare before it died.
+	if Respawn.RecordSeen(npcID, info) == false then
+		return
+	end
 	info.name = Rares.Name(npcID)
 	ns.Fire("RARE_SEEN", npcID, info)
 end
@@ -214,7 +224,9 @@ function handlers.D(_, npcID, shard, age)
 		return
 	end
 	local t = GetServerTime() - age
-	if Respawn.RecordDeath(npcID, shard, t, false, true) then
+	-- An old death (a sync answer) only sets the timer. "It just died" is for
+	-- news: it ends tracking and takes the alert card away.
+	if Respawn.RecordDeath(npcID, shard, t, false, true) and age <= FRESH_DEATH then
 		ns.Fire("RARE_DIED", npcID, shard, t, false, true)
 	end
 end
@@ -231,8 +243,9 @@ function handlers.R(from, npcID, seconds)
 		return
 	end
 	lastSample[key] = now
-	Respawn.AddSample(npcID, seconds)
-	ns.Fire("RARE_UPDATED", npcID)
+	if Respawn.AddPeerSample(npcID, seconds) then
+		ns.Fire("RARE_UPDATED", npcID)
+	end
 end
 
 -- A window someone else learned. It is kept apart from measured samples and

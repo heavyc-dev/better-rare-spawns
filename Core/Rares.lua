@@ -35,7 +35,6 @@ local function AddPoint(points, x, y)
 	points[#points + 1] = math.floor(y * 10 + 0.5) / 10
 	return true
 end
-Rares.AddPoint = AddPoint
 
 local function MergeInto(entry, source, origin)
 	entry.name = entry.name or source.name
@@ -267,6 +266,8 @@ end
 -------------------------------------------------------------------------------
 
 --- Remembers a rare seen in the world.
+local rejected = {} -- [npcID] = true: forgotten this session (see Rares.Forget)
+
 -- info: { name, level, rank ("rare"/"rareelite"), type, map, x, y,
 --         remote = name came from another player (maybe another locale),
 --         unconfirmed = only a vignette suggested it is a rare }
@@ -274,6 +275,11 @@ end
 function Rares.Learn(npcID, info)
 	local db = ns.db
 	local changed = false
+
+	-- A guess that a creature here already disproved is not taken again.
+	if info.unconfirmed and rejected[npcID] then
+		return false
+	end
 
 	if info.name and not info.remote then
 		local locale = GetLocale()
@@ -640,14 +646,12 @@ end
 function Rares.Forget(npcID)
 	if ns.db.learned[npcID] then
 		ns.db.learned[npcID] = nil
+		rejected[npcID] = true
 		RebuildOne(npcID)
+		if not entries[npcID] then
+			ns.db.timers[npcID] = nil
+		end
 	end
-end
-
---- Drops the imported cache (learned data is kept).
-function Rares.ClearImported()
-	ns.db.imported = nil
-	Rebuild()
 end
 
 ns.Listen("READY", function()

@@ -254,11 +254,15 @@ function Status.LinkToChat(npcID, mapID, x, y)
 		text = text .. " - " .. status
 	end
 
-	local editBox = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+	-- The old global names only exist while the client loads its deprecation
+	-- fallbacks.
+	local getActive = (ChatFrameUtil and ChatFrameUtil.GetActiveWindow) or ChatEdit_GetActiveWindow
+	local openChat = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+	local editBox = getActive and getActive()
 	if editBox then
 		editBox:Insert(text)
-	elseif ChatFrame_OpenChat then
-		ChatFrame_OpenChat(text)
+	elseif openChat then
+		openChat(text)
 	else
 		ns.Print(text)
 	end

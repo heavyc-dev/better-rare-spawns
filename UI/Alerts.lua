@@ -240,8 +240,11 @@ function Alerts.Raise(npcID, info)
 	end
 	if wanted then
 		local text = "WANTED: " .. name
-		if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo and ChatTypeInfo.RAID_WARNING then
-			pcall(RaidNotice_AddMessage, RaidWarningFrame, text, ChatTypeInfo.RAID_WARNING)
+		local color = ChatTypeInfo and ChatTypeInfo.RAID_WARNING
+		if color and RaidWarningUtil and RaidWarningUtil.AddMessage then
+			pcall(RaidWarningUtil.AddMessage, text, color)
+		elseif RaidNotice_AddMessage and RaidWarningFrame and color then
+			pcall(RaidNotice_AddMessage, RaidWarningFrame, text, color)
 		elseif UIErrorsFrame then
 			UIErrorsFrame:AddMessage(text, 1, 0.82, 0.29)
 		end
@@ -275,10 +278,15 @@ ns.Listen("RARE_SEEN", function(npcID, info)
 end)
 
 -- The rare died: the card has nothing left to target.
-ns.Listen("RARE_DIED", function(npcID)
-	if shownID == npcID then
-		Alerts.Dismiss()
+ns.Listen("RARE_DIED", function(npcID, shard)
+	if shownID ~= npcID then
+		return
 	end
+	-- A death on another layer: the one on the card is still there.
+	if shard and shard ~= "?" and ns.currentShard and shard ~= ns.currentShard then
+		return
+	end
+	Alerts.Dismiss()
 end)
 
 function Alerts.Test()

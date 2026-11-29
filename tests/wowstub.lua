@@ -43,6 +43,7 @@ function methods:RegisterEvent(event)
 	if T.unknownEvents and T.unknownEvents[event] then error("unknown event " .. event) end
 	self.__events[event] = true
 end
+function methods:RegisterUnitEvent(event) self.__events[event] = true end
 function methods:SetAttribute(key, value) self.__attributes[key] = value end
 function methods:GetAttribute(key) return self.__attributes[key] end
 function methods:SetText(text) self.__text = text end
@@ -170,7 +171,14 @@ end
 -------------------------------------------------------------------------------
 -- Secret values
 -------------------------------------------------------------------------------
-T.SECRET = setmetatable({}, { __tostring = function() return "<secret>" end })
+-- Using one raises an error in the client. Lua 5.1 cannot trap "==" or a
+-- truth test, so only the operations it can trap fail here.
+local function Forbidden() error("secret value used") end
+T.SECRET = setmetatable({}, {
+	__tostring = function() return "<secret>" end,
+	__index = Forbidden, __newindex = Forbidden, __call = Forbidden, __concat = Forbidden,
+	__add = Forbidden, __sub = Forbidden, __mul = Forbidden, __div = Forbidden, __lt = Forbidden, __le = Forbidden,
+})
 function issecretvalue(v) return v == T.SECRET end
 
 -------------------------------------------------------------------------------
@@ -249,7 +257,6 @@ function IsShiftKeyDown() return T.shift end
 function IsControlKeyDown() return T.ctrl end
 date = os.date
 T.said = {}
-function SendChatMessage(text, chatType, _, target) T.said[#T.said + 1] = { text, chatType, target } end
 function GetChannelList() return 1, "General - Elwynn Forest", false, 2, "Trade", false end
 function UnitCreatureFamily(unit) local data = T.units[unit] return data and data.family end
 UNIT_SKINNABLE_LEATHER = "Skinnable"
@@ -259,10 +266,13 @@ C_TooltipInfo = { GetUnit = function(unit)
 end }
 function GetCursorPosition() return 0, 0 end
 T.items = {} -- [itemID] = { name, quality }
-function GetItemInfo(itemID)
-	local item = T.items[itemID]
-	if item then return item[1], "[" .. item[1] .. "]", item[2] end
-end
+C_Item = {
+	GetItemInfo = function(itemID)
+		local item = T.items[itemID]
+		if item then return item[1], "[" .. item[1] .. "]", item[2] end
+	end,
+	GetItemIconByID = function() return nil end,
+}
 -- The player is "Tester" on "Realm". "none" keeps the realm of other realms.
 function GetNormalizedRealmName() return "Realm" end
 function Ambiguate(name, mode)
@@ -288,8 +298,10 @@ function SetBinding(key, command) T.bindings[key] = command return true end
 function SaveBindings() T.bindingsSaved = true end
 function GetCurrentBindingSet() return 1 end
 function CreateVector2D(x, y) return { x = x, y = y, GetXY = function() return x, y end } end
-function ChatEdit_GetActiveWindow() return nil end
-function ChatFrame_OpenChat(text) T.chat[#T.chat + 1] = text end
+ChatFrameUtil = {
+	GetActiveWindow = function() return nil end,
+	OpenChat = function(text) T.chat[#T.chat + 1] = text end,
+}
 SOUNDKIT = { RAID_WARNING = 8959 }
 Enum = { UIMapType = { Continent = 2, Zone = 3 } }
 
@@ -341,6 +353,7 @@ C_VignetteInfo = {
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = noop,
 	SendAddonMessage = function(prefix, message, channel) T.sent[#T.sent + 1] = { prefix, message, channel } end,
+	SendChatMessage = function(text, chatType, _, target) T.said[#T.said + 1] = { text, chatType, target } end,
 }
 C_AddOns = {
 	GetAddOnMetadata = function() return "1.1.2" end,

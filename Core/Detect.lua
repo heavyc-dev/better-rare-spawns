@@ -46,6 +46,9 @@ ns.OnEvent("ZONE_CHANGED_NEW_AREA", BreakWatch)
 ns.OnEvent("SHARD_TRANSFER", BreakWatch)
 ns.OnEvent("PLAYER_ENTERING_WORLD", BreakWatch)
 
+local leftShard = {} -- [shard] = GetTime() when the player was last seen leaving it
+local SHARD_AWAY = 60
+
 local SKIN_LINES -- [tooltip text] = kind, built on first use
 
 --- What the corpse under the cursor can be harvested for, read from the
@@ -98,6 +101,15 @@ function Detect.Unit(unit, source)
 
 	-- Any wild creature tells us which shard (layer) the player is on.
 	if ns.currentShard ~= shard then
+		-- Back on a layer after a while away: what happened here meanwhile was
+		-- not watched. A look at a creature across a zone border is not "away".
+		local t = GetTime()
+		if ns.currentShard then
+			leftShard[ns.currentShard] = t
+		end
+		if leftShard[shard] and t - leftShard[shard] > SHARD_AWAY then
+			Respawn.BreakWatch()
+		end
 		ns.currentShard = shard
 		ns.Fire("SHARD_CHANGED", shard)
 	end
@@ -249,7 +261,10 @@ local function SeenWithoutUnit(npcID, guid, source, mapID, x, y, name)
 	shard = shard or ns.currentShard
 	local newSpawn = Detect.IsNewGUID(guid)
 
-	Respawn.RecordSeen(npcID, { shard = shard, newSpawn = newSpawn, map = mapID, x = x, y = y, src = source, t = now })
+	-- A yell or emote right after the death is the rare dying, not a sighting.
+	if Respawn.RecordSeen(npcID, { shard = shard, newSpawn = newSpawn, map = mapID, x = x, y = y, src = source, t = now }) == false then
+		return
+	end
 	ns.Fire("RARE_SEEN", npcID, {
 		guid = guid,
 		src = source,
@@ -285,6 +300,10 @@ local function CheckVignette(vignetteGUID)
 			return
 		end
 		Rares.Learn(npcID, { name = Clean(info.name), rank = "rare", unconfirmed = true })
+		-- Already seen up close and found not to be a rare.
+		if not Rares.Get(npcID) then
+			return
+		end
 	end
 
 	local mapID = C_Map.GetBestMapForUnit("player")
@@ -383,7 +402,7 @@ local function OnDeath(guid)
 	end
 end
 
-local hasUnitDied = ns.OnEvent("UNIT_DIED", function(guid)
+ns.OnEvent("UNIT_DIED", function(guid)
 	OnDeath(guid)
 end)
 
@@ -393,19 +412,6 @@ ns.OnEvent("PARTY_KILL", function(_, targetGUID)
 	OnDeath(targetGUID)
 	Hunt.Credit((Util.ParseGUID(targetGUID)), targetGUID)
 end)
-
--- Older clients report deaths only through the combat log.
-if not hasUnitDied and CombatLogGetCurrentEventInfo then
-	ns.OnEvent("COMBAT_LOG_EVENT_UNFILTERED", function()
-		local _, subEvent, _, _, _, _, _, destGUID = CombatLogGetCurrentEventInfo()
-		if subEvent == "UNIT_DIED" or subEvent == "PARTY_KILL" then
-			OnDeath(destGUID)
-		end
-		if subEvent == "PARTY_KILL" then
-			Hunt.Credit((Util.ParseGUID(destGUID)), destGUID)
-		end
-	end)
-end
 
 -------------------------------------------------------------------------------
 -- Loot: remember what each rare has dropped for this account
@@ -427,6 +433,7 @@ for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START",
 	pcall(castFrame.RegisterUnitEvent, castFrame, event, "player")
 end
 castFrame:SetScript("OnEvent", function(_, event, _, castGUID, spellID)
+	castGUID, spellID = Clean(castGUID), Clean(spellID)
 	if event == "UNIT_SPELLCAST_START" then
 		timedCast = castGUID
 	elseif event == "UNIT_SPELLCAST_CHANNEL_START" then

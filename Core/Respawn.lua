@@ -67,6 +67,26 @@ function Respawn.AddSample(npcID, seconds)
 	return true
 end
 
+--- Takes a respawn duration measured by someone else. It may refine a window
+-- measured here but not move it far, and where nothing was measured here it
+-- only stands in as a shared window: one sender's number never becomes this
+-- client's own data. Returns true when it changed anything.
+function Respawn.AddPeerSample(npcID, seconds)
+	if type(seconds) ~= "number" or seconds < MIN_SAMPLE or seconds > MAX_SAMPLE then
+		return false
+	end
+	local rec = Record(npcID, false)
+	if not rec or #rec.samples == 0 then
+		return Respawn.SetSharedWindow(npcID, math.max(MIN_SAMPLE, math.floor(seconds * 0.9)),
+			math.min(MAX_SAMPLE, math.ceil(seconds * 1.1)))
+	end
+	local low, high = Respawn.GetWindow(npcID)
+	if seconds < low / OUTLIER_FACTOR or seconds > high * OUTLIER_FACTOR then
+		return false
+	end
+	return Respawn.AddSample(npcID, seconds)
+end
+
 --- Stores a window learned by someone else. It is only used while this
 -- client has no samples of its own. Returns true when it changed anything.
 function Respawn.SetSharedWindow(npcID, low, high)
@@ -144,7 +164,8 @@ function Respawn.BreakWatch()
 	watchEpoch = watchEpoch + 1
 end
 
---- Records a living rare.
+--- Records a living rare. Returns false when the sighting was stale news and
+-- nothing was recorded.
 -- info: { shard, newSpawn, map, x, y, by, src, t }
 -- newSpawn: this exact creature was not seen before in this session.
 function Respawn.RecordSeen(npcID, info)
@@ -157,7 +178,7 @@ function Respawn.RecordSeen(npcID, info)
 	-- death yell): it must not bring the rare back to life.
 	local death = rec.deaths[shard]
 	if not info.newSpawn and death and now >= death and now - death < LATE_REPORT then
-		return
+		return false
 	end
 
 	if info.newSpawn then
@@ -184,9 +205,13 @@ function Respawn.RecordSeen(npcID, info)
 			or seen.shard ~= shard or seen.map ~= (info.map or seen.map)
 		seen.t = now
 		seen.shard = shard
-		seen.map = info.map or seen.map
-		seen.x = info.x or seen.x
-		seen.y = info.y or seen.y
+		if info.map and info.map ~= seen.map then
+			-- Another map: the old coordinates mean nothing there.
+			seen.map, seen.x, seen.y = info.map, info.x, info.y
+		else
+			seen.x = info.x or seen.x
+			seen.y = info.y or seen.y
+		end
 		seen.by = info.by
 		seen.src = info.src
 		if changed then
@@ -261,6 +286,7 @@ function Respawn.Prune()
 	local now = Now()
 	for _, rec in pairs(ns.db.timers) do
 		rec.spawnAt = nil
+		rec.estimate = nil -- a cache: worked out again with this version's rules
 		if type(rec.deaths) == "table" then
 			PruneDeaths(rec, now)
 		end

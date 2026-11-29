@@ -20,7 +20,8 @@ end
 
 -------------------------------------------------------------------------------
 section("startup")
--- One event this client does not know: registering it must not break loading.
+T.unknownEvents = { NOT_AN_EVENT = true }
+check("an event this client does not know is skipped", ns.OnEvent("NOT_AN_EVENT", function() end) == false)
 T.Fire("ADDON_LOADED", "BetterRareSpawns")
 T.Fire("PLAYER_LOGIN")
 check("saved variables created", type(BetterRareSpawnsDB) == "table" and ns.db == BetterRareSpawnsDB)
@@ -118,6 +119,8 @@ check("alert sound played", T.sound == 8959)
 check("alert card targets by exact name",
 	BetterRareSpawnsAlert and BetterRareSpawnsAlert:GetAttribute("macrotext") == "/cleartarget\n/targetexact Brand New Rare")
 check("alert card visible", BetterRareSpawnsAlert:IsShown())
+ns.Fire("RARE_DIED", 555, "4444-0-88", GetServerTime(), false, true)
+check("a death on another layer leaves the card", BetterRareSpawnsAlert:IsShown())
 check("sighting shared with guild", #T.sent == 0) -- queued, not sent yet
 T.Advance(3)
 check("sighting sent after the send delay", #T.sent == 1 and T.sent[1][3] == "GUILD" and T.sent[1][2]:find("^S:555:1429:250:750:"), T.sent[1] and T.sent[1][2])
@@ -167,6 +170,16 @@ T.units.nameplate1.guid = Guid(555, "CCCCCCCCC3")
 T.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
 check("no sample when the player left the zone", select(3, R.GetWindow(555)) == 1)
 
+-- Nor must time spent on another layer: the respawn there was not watched.
+T.Fire("UNIT_DIED", Guid(555, "CCCCCCCCC3"))
+T.units.nameplate2 = { guid = Guid(9001, nil, "88"), name = "Boring Boar", level = 5, class = "normal" }
+T.Fire("NAME_PLATE_UNIT_ADDED", "nameplate2") -- moved to layer 88
+T.Advance(7200)
+T.units.nameplate1.guid = Guid(555, "DDDDDDDDD5")
+T.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1") -- and back
+check("no sample across a stay on another layer", select(3, R.GetWindow(555)) == 1, select(3, R.GetWindow(555)))
+T.units.nameplate2 = nil
+
 check("corpse counts as a death", (function()
 	T.units.mouseover = { guid = Guid(100, "DDDDDDDDD4"), name = "Old Rare", class = "rare", dead = true }
 	T.Fire("UPDATE_MOUSEOVER_UNIT")
@@ -210,6 +223,8 @@ ns.Share.OnMessage("BRS1", "S:781:1433:300:300:?:rare:Whispered", "WHISPER", "St
 check("whispers ignored", ns.Rares.Get(781) == nil)
 ns.Share.OnMessage("BRS1", "S:782:1433:300:300:?:rare:|TInterface\\Big:9999|t", "GUILD", "Friend-Realm")
 check("names with UI escapes rejected", ns.Rares.Get(782) == nil)
+ns.Share.OnMessage("BRS1", "S:784:1433:300:300:?:rare:Foo\n/run Evil()", "GUILD", "Friend-Realm")
+check("names with a line break (a second macro command) rejected", ns.Rares.Get(784) == nil)
 ns.Share.OnMessage("BRS1", "D:777:junk-shard:10", "GUILD", "Friend-Realm")
 check("malformed shard rejected", R.GetRecord(777).deaths["junk-shard"] == nil)
 ns.db.settings.detect.learn = false
@@ -221,11 +236,21 @@ check("shared window used while nothing is measured", select(3, R.GetWindow(777)
 	and ns.Status.WindowText(777):find("from guild"))
 R.AddSample(777, 1500)
 check("own sample replaces a shared window", select(3, R.GetWindow(777)) == 1)
+-- Someone else's sample may refine a measured window, not move it far.
+ns.Share.OnMessage("BRS1", "R:777:60", "GUILD", "Stranger-Realm")
+check("a peer sample far from the measured window is dropped", select(3, R.GetWindow(777)) == 1 and R.GetWindow(777) > 1000)
+ns.Share.OnMessage("BRS1", "R:777:1600", "GUILD", "Ally-Realm")
+check("a peer sample near it is taken", select(3, R.GetWindow(777)) == 2)
+ns.Share.OnMessage("BRS1", "R:101:900", "GUILD", "Stranger-Realm")
+check("with nothing measured here it only stands in as a shared window",
+	select(3, R.GetWindow(101)) == 0 and #R.GetRecord(101).samples == 0, select(3, R.GetWindow(101)))
 -- A share about the living rare that arrives just after its death is stale.
 T.Advance(60)
 ns.Share.OnMessage("BRS1", "D:777:4444-0-77:0", "GUILD", "Friend-Realm")
+local seenLate = #seen
 ns.Share.OnMessage("BRS1", "S:777:1433:300:300:4444-0-77:rareelite:Shared Rare", "GUILD", "Ally-Realm")
 check("late sighting does not undo a fresh death", R.GetState(777, "4444-0-77").state ~= "up", R.GetState(777, "4444-0-77").state)
+check("and raises no alert", #seen == seenLate)
 -- A sighting on another layer leaves this layer's timer alone.
 T.Advance(60)
 ns.Share.OnMessage("BRS1", "S:777:1433:300:300:4444-0-88:rareelite:Shared Rare", "GUILD", "Ally-Realm")
@@ -618,6 +643,7 @@ Journal.SetFilter("tab", "dungeon")
 check("dungeon tab", Ids() == "103", Ids())
 Journal.SetFilter("tab", "all")
 Journal.SetSearch("wolf")
+check("a search set from outside shows in the search box", BetterRareSpawnsJournal.search:GetText() == "wolf")
 check("search by pet family", Ids() == "100", Ids())
 Journal.SetSearch("")
 Journal.Select(100)
@@ -799,6 +825,15 @@ T.units.target = { guid = lootGUID, name = "Distant Rare", class = "rare" } -- a
 T.Fire("LOOT_OPENED")
 check("loot from a living rare is not a kill", ns.db.loot[5600][7002] == nil and ns.Hunt.Kills(5600) == killsBefore + 1)
 T.units.target = nil
+lootGUID = Guid(5600, "LOOT000003")
+lootSlots = { { link = "item:7003", quality = 2 } }
+T.Fire("UNIT_SPELLCAST_START", "player", "Cast-3-skinning", 8613)
+T.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3-skinning", 8613)
+T.Fire("LOOT_OPENED")
+check("loot from a harvest cast is not corpse loot", ns.db.loot[5600][7003] == nil and ns.Hunt.Kills(5600) == killsBefore + 1)
+T.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", T.SECRET, T.SECRET)
+check("a restricted cast is ignored without errors", #T.errors == 0, T.errors[1])
+T.Advance(5)
 
 -- Yell from a creature that just died is not a sighting.
 local yellGUID = Guid(5600, "YELL000001")
@@ -846,6 +881,12 @@ check("a pin the player moved is not removed", T.waypoint ~= nil and ns.tracked 
 T.waypoint = nil
 
 ns.Status.SetWaypoint(100)
+T.Fire("ZONE_CHANGED_NEW_AREA") -- the layer is unknown: any death could be this one
+ns.Share.OnMessage("BRS1", "D:100:4444-0-99:3600", "GUILD", "Friend-Realm")
+check("an hour-old death heard from the guild does not stop tracking", ns.tracked ~= nil and ns.tracked.id == 100)
+ns.Status.ClearWaypoint()
+
+ns.Status.SetWaypoint(100)
 T.Advance(60)
 T.Fire("UNIT_DIED", Guid(100, "TRK0000001"))
 check("the tracked rare dying stops tracking", ns.tracked == nil and T.waypoint == nil)
@@ -872,6 +913,8 @@ local seenPlanted = #seen
 T.units.nameplate6 = { guid = Guid(790, "PLANT00001"), name = "Planted Boar", level = 5, class = "normal" }
 T.Fire("NAME_PLATE_UNIT_ADDED", "nameplate6")
 check("a normal creature shared as a rare is forgotten, not announced", ns.Rares.Get(790) == nil and #seen == seenPlanted)
+ns.Share.OnMessage("BRS1", "S:790:1429:500:500:?:rare:Planted Boar", "GUILD", "Ally-Realm")
+check("and is not learned again from the next report", ns.Rares.Get(790) == nil and #seen == seenPlanted and ns.db.timers[790] == nil)
 T.units.nameplate6 = { guid = Guid(791, "HONEST0001"), name = "Honest Rare", level = 9, class = "rare" }
 T.Fire("NAME_PLATE_UNIT_ADDED", "nameplate6")
 check("a real one is confirmed on sight", ns.Rares.Get(791) and ns.Rares.Get(791).unconfirmed == nil)
