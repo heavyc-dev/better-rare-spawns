@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 - Works with OpenMap: on its seamless world map the rare pins sit above its art, keep their size as it zooms,
   and show for every zone in view. The show / hide switch is in OpenMap's menu there ("Rare spawns"), and can
   be starred onto its button tray.
+- A small window says so once after the update. `/brs news` shows it again.
 
 ## 1.3.1
 

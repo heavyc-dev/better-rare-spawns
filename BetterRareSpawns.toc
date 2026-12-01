@@ -34,4 +34,5 @@ UI\Camp.lua
 UI\MinimapButton.lua
 UI\Options.lua
 UI\Welcome.lua
+UI\News.lua
 Core\Commands.lua

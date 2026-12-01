@@ -1080,6 +1080,16 @@ do
 end
 
 -------------------------------------------------------------------------------
+section("news window")
+ns.db.newsSeen = nil
+check("news is shown once", ns.News.Show(false) == true and BetterRareSpawnsNews:IsShown())
+BetterRareSpawnsNews:Hide()
+check("and not again", ns.News.Show(false) == false and not BetterRareSpawnsNews:IsShown())
+SlashCmdList.BETTERRARESPAWNS("news")
+check("/brs news brings it back", BetterRareSpawnsNews:IsShown())
+BetterRareSpawnsNews:Hide()
+
+-------------------------------------------------------------------------------
 check("no Lua errors anywhere", #T.errors == 0, table.concat(T.errors, "\n"))
 print(string.format("%d passed, %d failed", passed, failed))
 return failed

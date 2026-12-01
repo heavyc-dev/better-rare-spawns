@@ -16,6 +16,7 @@ local HELP = {
 	"/brs sync - ask the guild for its timers now",
 	"/brs kills - kill log summary",
 	"/brs unhide - bring back every rare you hid",
+	"/brs news - what the latest release brought",
 	"/brs import - re-read rares from QuestieDB",
 	"/brs forget - clear learned timers and sightings",
 	"/brs stats - what the addon knows",
@@ -174,6 +175,10 @@ function commands.welcome()
 	end
 end
 commands.setup = commands.welcome
+
+function commands.news()
+	ns.News.Show(true)
+end
 
 function commands.help()
 	for _, line in ipairs(HELP) do
