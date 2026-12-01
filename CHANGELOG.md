@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1
+
+- Fixed "BetterRareSpawns has been blocked from an action only available to the Blizzard UI" when a rare was
+  targeted with the skull marker option on. The game does not let addon code set raid markers, so the option
+  now marks the rare when you click the alert card, and no longer when it is targeted by the scan key, the
+  scan macro or by hand.
+
 ## 1.4.0
 
 - Works with OpenMap: on its seamless world map the rare pins sit above its art, keep their size as it zooms,

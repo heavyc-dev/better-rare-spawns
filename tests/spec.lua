@@ -1080,6 +1080,26 @@ do
 end
 
 -------------------------------------------------------------------------------
+section("skull marker")
+do
+	-- Setting a raid marker is protected: it must come from the card's own
+	-- click, never from addon code reacting to a target change.
+	local alerts = ns.db.settings.alerts
+	local wasMark, wasEnabled = alerts.mark, alerts.enabled
+	alerts.mark, alerts.enabled = true, true
+	T.marked = nil
+	T.units.target = { guid = Guid(100, "MARK000001"), name = "Old Rare", level = 10, class = "rare" }
+	T.Fire("PLAYER_TARGET_CHANGED")
+	check("targeting a rare does not set a marker from addon code", T.marked == nil, T.marked)
+	check("the alert card's click marks the rare",
+		BetterRareSpawnsAlert:GetAttribute("macrotext") == "/cleartarget\n/targetexact Old Rare\n/tm [exists,nodead] 8",
+		BetterRareSpawnsAlert:GetAttribute("macrotext"))
+	T.units.target = nil
+	alerts.mark, alerts.enabled = wasMark, wasEnabled
+	ns.Alerts.Dismiss()
+end
+
+-------------------------------------------------------------------------------
 section("news window")
 ns.db.newsSeen = nil
 check("news is shown once", ns.News.Show(false) == true and BetterRareSpawnsNews:IsShown())

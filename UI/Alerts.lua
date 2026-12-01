@@ -154,7 +154,14 @@ local function ShowCard(npcID, info)
 		-- /targetexact needs the name as this client spells it. A name from a
 		-- unit here is; a name in someone else's report may not be.
 		local targetName = (not info.by and info.name) or Rares.LocalName(npcID)
-		card:SetAttribute("macrotext", targetName and ("/cleartarget\n/targetexact " .. targetName) or "")
+		local macro = targetName and ("/cleartarget\n/targetexact " .. targetName) or ""
+		if targetName and Settings().mark then
+			-- Marking is protected on this client: addon code may not call
+			-- SetRaidTarget, the click's own macro may. The target was cleared
+			-- first, so only the rare can get the skull.
+			macro = macro .. "\n/tm [exists,nodead] 8"
+		end
+		card:SetAttribute("macrotext", macro)
 
 		local entry = Rares.Get(npcID)
 		local color = Status.RANK_COLORS[entry and entry.rank or "rare"] or Status.RANK_COLORS.rare
@@ -296,19 +303,3 @@ function Alerts.Test()
 	Alerts.Raise(npcID, { src = "test", name = Rares.Name(npcID), map = mapID, x = x, y = y, newSpawn = true })
 end
 
--------------------------------------------------------------------------------
--- Optional raid marker on the targeted rare
--------------------------------------------------------------------------------
-
-ns.OnEvent("PLAYER_TARGET_CHANGED", function()
-	if not Settings().mark then
-		return
-	end
-	local npcID = Util.ParseGUID(UnitGUID("target"))
-	if not npcID or not Rares.Get(npcID) or ns.Clean(UnitIsDead("target")) ~= false then
-		return
-	end
-	if GetRaidTargetIndex and not ns.Clean(GetRaidTargetIndex("target")) then
-		pcall(SetRaidTarget, "target", 8)
-	end
-end)

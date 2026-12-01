@@ -21,7 +21,7 @@ local LAYOUT = {
 		{ "alerts", "reports", "Alert on reports from guild / group" },
 		{ "alerts", "nearby", "Tell me when I walk into a rare's spawn area" },
 		{ "alerts", "instances", "Alert inside dungeons and raids" },
-		{ "alerts", "mark", "Put a skull marker on a targeted rare" },
+		{ "alerts", "mark", "Put a skull marker on a rare targeted from the alert card" },
 		{ "alerts", "wanted", "Louder alert for wanted rares" },
 		{ "alerts", "windows", "Tell me when a wanted rare's window opens" },
 		{ "alerts", "duration", "Alert stays for", { 15, 30, 45, 90 }, "%ds" },
