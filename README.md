@@ -77,6 +77,13 @@ Two things no database here knows are learned from the game itself: the pet fami
 creature) and whether the corpse can be skinned, mined or picked (from its tooltip). Those appear once you
 have met the rare.
 
+## Other addons
+
+With [OpenMap](https://github.com/openmap-world/openmap) installed, rare pins follow its seamless world map:
+they sit above its art, keep their size as it zooms, and show for every zone in view rather than only the one
+the map is centred on. The show / hide switch moves into OpenMap's menu ("Rare spawns", which can be starred
+onto its button tray; right-click opens the options) while its map is up. Nothing changes without it.
+
 ## Look
 
 Every window is drawn with the game's own art and frame templates, referenced by path: the spellbook frame

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Works with OpenMap: on its seamless world map the rare pins sit above its art, keep their size as it zooms,
+  and show for every zone in view. The show / hide switch is in OpenMap's menu there ("Rare spawns"), and can
+  be starred onto its button tray.
+
 ## 1.3.1
 
 - A macro called "BRS Scan" is made at first login when a general macro slot is free. Drop it on an action

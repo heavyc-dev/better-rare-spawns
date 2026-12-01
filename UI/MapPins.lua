@@ -36,6 +36,69 @@ local function Settings()
 end
 
 -------------------------------------------------------------------------------
+-- OpenMap (optional): a seamless world map hosted in the game's own map frame.
+-- While its stitched map is up, the map underneath is only the zone the view
+-- is centred on, its art lies over the canvas, and it zooms the canvas itself.
+-- Everything here goes through its public API (OpenMapAPI, major version 1).
+-------------------------------------------------------------------------------
+
+local toggle
+local openMapHooked = false
+
+local function OpenMap()
+	local api = _G.OpenMapAPI
+	if type(api) == "table" and api.major == 1 then
+		return api
+	end
+	return nil
+end
+
+--- The API while OpenMap's stitched map is showing, else nil.
+local function Stitched()
+	local api = OpenMap()
+	if api and type(api.IsStitched) == "function" then
+		local ok, on = pcall(api.IsStitched)
+		if ok and on then
+			return api
+		end
+	end
+	return nil
+end
+
+--- Keeps the overlay above whatever art is on the canvas.
+local function LiftOverlay(api)
+	local level = canvas:GetFrameLevel() + 10
+	if api and type(api.ArtTopLevel) == "function" then
+		local ok, top = pcall(api.ArtTopLevel)
+		if ok and type(top) == "number" and top + 1 > level then
+			-- Pins sit up to 22 levels above the overlay: stay under the cap.
+			level = math.min(top + 1, 9900)
+		end
+	end
+	if overlay.level ~= level then
+		overlay.level = level
+		overlay:SetFrameLevel(level)
+	end
+end
+
+-- How far past the edges of the map underneath a neighbouring zone's pins
+-- are still drawn, in percent of that map. The map frame clips the rest.
+local NEAR_MIN, NEAR_MAX = -100, 200
+
+--- A point of one map (0..100) on another, through OpenMap's stitched world.
+local function ThroughWorld(api, fromMap, x, y, toMap)
+	local ok, u, v = pcall(api.WorldFromMap, fromMap, x / 100, y / 100)
+	if not ok or type(u) ~= "number" or type(v) ~= "number" then
+		return nil
+	end
+	local ok2, hx, hy = pcall(api.MapFromWorld, toMap, u, v)
+	if not ok2 or type(hx) ~= "number" or type(hy) ~= "number" then
+		return nil
+	end
+	return hx * 100, hy * 100
+end
+
+-------------------------------------------------------------------------------
 -- Pin frames
 -------------------------------------------------------------------------------
 
@@ -242,6 +305,34 @@ local function CollectZone(mapID, items, settings)
 	end
 end
 
+--- Items for the zones around the one the map is on, for a map that shows
+-- them too (OpenMap's stitched map). Placed in the host map's coordinates,
+-- which run past 0..100 there; each item keeps its own map and point.
+local function CollectNeighbours(api, hostID, items, settings, continentType)
+	local maps = Rares.Maps()
+	if not maps or type(api.WorldFromMap) ~= "function" or type(api.MapFromWorld) ~= "function" then
+		return
+	end
+	for zoneMap in pairs(maps) do
+		local info = zoneMap ~= hostID and C_Map.GetMapInfo(zoneMap)
+		if info and info.mapType ~= continentType then
+			-- A zone whose middle is far off has nothing in reach.
+			local cx, cy = ThroughWorld(api, zoneMap, 50, 50, hostID)
+			if cx and cx >= NEAR_MIN - 100 and cx <= NEAR_MAX + 100 and cy >= NEAR_MIN - 100 and cy <= NEAR_MAX + 100 then
+				local found = {}
+				CollectZone(zoneMap, found, settings)
+				for _, item in ipairs(found) do
+					local px, py = ThroughWorld(api, zoneMap, item.x, item.y, hostID)
+					if px and px >= NEAR_MIN and px <= NEAR_MAX and py >= NEAR_MIN and py <= NEAR_MAX then
+						item.px, item.py = px, py
+						items[#items + 1] = item
+					end
+				end
+			end
+		end
+	end
+end
+
 local ACTIVE = { up = true, overdue = true, window = true }
 
 --- Items for a continent map: only rares worth travelling for, one pin each.
@@ -296,7 +387,8 @@ end
 -------------------------------------------------------------------------------
 
 local function CanvasScale()
-	if WorldMapFrame.GetCanvasScale then
+	-- OpenMap scales the canvas itself: the frame's own scale is the truth then.
+	if WorldMapFrame.GetCanvasScale and not Stitched() then
 		local ok, scale = pcall(WorldMapFrame.GetCanvasScale, WorldMapFrame)
 		if ok and scale and scale > 0 then
 			return scale
@@ -353,6 +445,12 @@ end
 Redraw = function()
 	local settings = Settings()
 	local mapID = WorldMapFrame:GetMapID()
+	local stitched = Stitched()
+	LiftOverlay(stitched)
+	if toggle then
+		-- On OpenMap's map the switch lives in its menu and button tray.
+		toggle:SetShown(not stitched)
+	end
 	if not settings.enabled or not mapID or not WorldMapFrame:IsShown() then
 		return HideAll()
 	end
@@ -366,6 +464,9 @@ Redraw = function()
 		end
 	else
 		CollectZone(mapID, items, settings)
+		if stitched then
+			CollectNeighbours(stitched, mapID, items, settings, continentType)
+		end
 	end
 	table.sort(items, ByPriority)
 
@@ -585,6 +686,55 @@ local function CreateToggle()
 
 	ns.Listen("SETTINGS_CHANGED", Update)
 	Update()
+	toggle = button
+end
+
+--- Joins OpenMap when it is installed: its menu gets our switch, and its view
+-- tells us when to redraw. Safe to call again; does nothing without OpenMap.
+function MapPins.HookOpenMap()
+	local api = OpenMap()
+	if not api or openMapHooked then
+		return
+	end
+	openMapHooked = true
+
+	if type(api.RegisterCallback) == "function" then
+		pcall(api.RegisterCallback, MapPins, "OpenMap_StitchedChanged", function()
+			MapPins.Refresh()
+		end)
+		-- The view moved or zoomed: resize now, and let the throttled redraw
+		-- bring in the zones that came into view.
+		pcall(api.RegisterCallback, MapPins, "OpenMap_ViewChanged", function()
+			ns.SafeCall(Rescale)
+			dirty = true
+		end)
+	end
+
+	if type(api.RegisterMenuToggle) == "function" then
+		pcall(api.RegisterMenuToggle, "BetterRareSpawns", {
+			id = "pins",
+			label = "Rare spawns",
+			section = "BetterRareSpawns",
+			icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
+			get = function()
+				return Settings().enabled and true or false
+			end,
+			set = function(on)
+				Settings().enabled = on and true or false
+				ns.Fire("SETTINGS_CHANGED")
+			end,
+			onRightClick = function()
+				ns.Fire("OPEN_OPTIONS")
+			end,
+			rightClickTip = "BetterRareSpawns options",
+		})
+		-- Its buttons show our setting: tell it when that changes elsewhere.
+		ns.Listen("SETTINGS_CHANGED", function()
+			if type(api.RefreshMenuToggles) == "function" then
+				pcall(api.RefreshMenuToggles)
+			end
+		end)
+	end
 end
 
 local function Setup()
@@ -640,6 +790,7 @@ local function Setup()
 	end
 
 	CreateToggle()
+	MapPins.HookOpenMap()
 	MapPins.Refresh()
 end
 

@@ -1007,6 +1007,79 @@ do -- saved variables from before the schema number
 end
 
 -------------------------------------------------------------------------------
+section("OpenMap")
+do
+	local mapSettings = ns.db.settings.map
+	local wasEnabled, wasCompact = mapSettings.enabled, mapSettings.compact
+	mapSettings.enabled, mapSettings.compact = true, false
+	T.mapShown = 1429
+	ns.Rares.Learn(3001, { name = "Neighbour Rare", rank = "rare", map = 1433, x = 20, y = 50 })
+
+	local function NeighbourPin()
+		for _, frame in ipairs(T.frames) do
+			if frame.items and frame.__parent == BetterRareSpawnsMapOverlay and frame:IsShown() then
+				for _, item in ipairs(frame.items) do
+					if item.id == 3001 then return item end
+				end
+			end
+		end
+	end
+	local level
+	BetterRareSpawnsMapOverlay.SetFrameLevel = function(_, value) level = value end
+
+	ns.MapPins.Refresh()
+	check("without OpenMap a zone map shows only its own rares", NeighbourPin() == nil)
+
+	-- Redridge lies one map width east of Elwynn on this stitched world.
+	local stitched, callbacks, menu, refreshed = true, {}, nil, 0
+	OpenMapAPI = {
+		major = 1, version = 5,
+		IsStitched = function() return stitched end,
+		ArtTopLevel = function() return 3000 end,
+		WorldFromMap = function(mapID, x, y)
+			if mapID == 1429 then return x, y end
+			if mapID == 1433 then return x + 1, y end
+		end,
+		MapFromWorld = function(mapID, u, v)
+			if mapID == 1429 then return u, v end
+		end,
+		RegisterCallback = function(_, event, fn) callbacks[event] = fn end,
+		RegisterMenuToggle = function(owner, spec) menu = spec end,
+		RefreshMenuToggles = function() refreshed = refreshed + 1 end,
+	}
+	ns.MapPins.HookOpenMap()
+	ns.MapPins.Refresh()
+	local item = NeighbourPin()
+	check("stitched map shows the neighbouring zone's rares", item ~= nil and item.map == 1433 and item.x == 20
+		and math.abs(item.px - 120) < 0.001, item and item.px)
+	check("pins are lifted above OpenMap's art", level == 3001, level)
+	check("our map button gives way to OpenMap's tray", not BetterRareSpawnsMapToggle:IsShown())
+	check("OpenMap's callbacks are taken", callbacks.OpenMap_ViewChanged ~= nil and callbacks.OpenMap_StitchedChanged ~= nil)
+	callbacks.OpenMap_ViewChanged("OpenMap_ViewChanged", 0.5, 0.5, 2)
+
+	check("OpenMap's menu gets our switch", menu ~= nil and menu.id == "pins" and menu.get() == true)
+	menu.set(false)
+	check("the switch turns the pins off", mapSettings.enabled == false and NeighbourPin() == nil and refreshed >= 1)
+	menu.set(true)
+
+	stitched = false
+	callbacks.OpenMap_StitchedChanged("OpenMap_StitchedChanged", false)
+	check("back on the game's own map: one zone, our button, the usual level",
+		NeighbourPin() == nil and BetterRareSpawnsMapToggle:IsShown() and level == 11, level)
+
+	OpenMapAPI.major = 2
+	stitched = true
+	ns.MapPins.Refresh()
+	check("an OpenMap API we do not know is left alone", NeighbourPin() == nil)
+
+	OpenMapAPI = nil
+	BetterRareSpawnsMapOverlay.SetFrameLevel = nil
+	ns.Rares.Forget(3001)
+	mapSettings.enabled, mapSettings.compact = wasEnabled, wasCompact
+	ns.MapPins.Refresh()
+end
+
+-------------------------------------------------------------------------------
 check("no Lua errors anywhere", #T.errors == 0, table.concat(T.errors, "\n"))
 print(string.format("%d passed, %d failed", passed, failed))
 return failed
