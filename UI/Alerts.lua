@@ -154,14 +154,7 @@ local function ShowCard(npcID, info)
 		-- /targetexact needs the name as this client spells it. A name from a
 		-- unit here is; a name in someone else's report may not be.
 		local targetName = (not info.by and info.name) or Rares.LocalName(npcID)
-		local macro = targetName and ("/cleartarget\n/targetexact " .. targetName) or ""
-		if targetName and Settings().mark then
-			-- Marking is protected on this client: addon code may not call
-			-- SetRaidTarget, the click's own macro may. The target was cleared
-			-- first, so only the rare can get the skull.
-			macro = macro .. "\n/tm [exists,nodead] 8"
-		end
-		card:SetAttribute("macrotext", macro)
+		card:SetAttribute("macrotext", targetName and ("/cleartarget\n/targetexact " .. targetName) or "")
 
 		local entry = Rares.Get(npcID)
 		local color = Status.RANK_COLORS[entry and entry.rank or "rare"] or Status.RANK_COLORS.rare

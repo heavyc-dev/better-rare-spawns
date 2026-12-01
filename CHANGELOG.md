@@ -3,9 +3,8 @@
 ## 1.4.1
 
 - Fixed "BetterRareSpawns has been blocked from an action only available to the Blizzard UI" when a rare was
-  targeted with the skull marker option on. The game does not let addon code set raid markers, so the option
-  now marks the rare when you click the alert card, and no longer when it is targeted by the scan key, the
-  scan macro or by hand.
+  targeted with the skull marker option on.
+- The skull marker option is gone: the game does not let addons set raid markers, so it never marked anything.
 
 ## 1.4.0
 
