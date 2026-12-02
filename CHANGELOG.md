@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The journal's zone, level and sort lists are drawn by the addon itself. Opening them through the game's menu
+  could raise "blocked from an action only available to the Blizzard UI".
+
 ## 1.4.1
 
 - Fixed "BetterRareSpawns has been blocked from an action only available to the Blizzard UI" when a rare was

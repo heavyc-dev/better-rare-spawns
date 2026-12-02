@@ -1080,6 +1080,46 @@ do
 end
 
 -------------------------------------------------------------------------------
+section("dropdown")
+do
+	-- The list is our own frames: the game's menu system must not be involved.
+	local options, value = {}, 3
+	for i = 1, 20 do options[i] = { value = i, text = "Option " .. i } end
+	local before = #T.frames
+	local dropdown = ns.Style.Dropdown(UIParent, 120, function() return options end,
+		function() return value end, function(chosen) value = chosen end)
+	dropdown.Update()
+	check("dropdown shows the current option", dropdown:GetText() == "Option 3", dropdown:GetText())
+	check("dropdown is not a game menu", dropdown.__kind == "Button" and dropdown.__template ~= "WowStyle1DropdownTemplate")
+
+	local function Rows()
+		local rows = {}
+		for i = before + 1, #T.frames do
+			local frame = T.frames[i]
+			if frame.option and frame:IsShown() then rows[#rows + 1] = frame end
+		end
+		return rows
+	end
+	dropdown:GetScript("OnClick")(dropdown)
+	local rows = Rows()
+	check("a click opens a list, a page of a long one", #rows == 14 and rows[1].option.value == 1, #rows)
+	local wheel
+	for i = before + 1, #T.frames do
+		wheel = wheel or T.frames[i]:GetScript("OnMouseWheel")
+	end
+	wheel(nil, -1)
+	wheel(nil, -1)
+	wheel(nil, -1)
+	rows = Rows()
+	check("the wheel scrolls to the end and no further", rows[#rows].option.value == 20 and rows[1].option.value == 7,
+		rows[1].option.value)
+	rows[2]:GetScript("OnClick")(rows[2])
+	-- (the stub does not hide children with their parent: ask the list's own parent)
+	check("picking a row chooses it and closes the list", value == 8 and not rows[2].__parent.__parent:IsShown(), value)
+	dropdown:Hide()
+end
+
+-------------------------------------------------------------------------------
 section("skull marker")
 do
 	-- Setting a raid marker is protected: addon code must never do it, not

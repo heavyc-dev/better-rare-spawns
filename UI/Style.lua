@@ -312,40 +312,134 @@ end
 -- Dropdown
 -------------------------------------------------------------------------------
 
---- A dropdown over a list of { value = ..., text = ... } options.
---   getOptions() -> list      current() -> value      choose(value)
--- Uses the game's dropdown when it has one, else a button that steps through
--- the options (right-click steps back).
-function Style.Dropdown(parent, width, getOptions, current, choose)
-	local dropdown, templated = Style.Template("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
-	if templated and type(dropdown.SetupMenu) == "function" then
-		dropdown:SetWidth(width)
-		dropdown:SetupMenu(function(_, root)
-			local options = getOptions()
-			if #options > 14 and root.SetScrollMode then
-				root:SetScrollMode(300)
-			end
-			for _, option in ipairs(options) do
-				root:CreateRadio(option.text, function()
-					return current() == option.value
-				end, function()
-					choose(option.value)
-				end)
+-- The list is drawn here, with plain frames, and not by the game's menu
+-- system: a menu opened by an addon runs the game's menu code as addon code,
+-- and the game then blocks whatever protected step that code takes ("blocked
+-- from an action only available to the Blizzard UI").
+
+local MENU_ROWS = 14 -- longer lists scroll with the mouse wheel
+local MENU_ROW_HEIGHT = 18
+local MENU_PAD = 6
+
+local menu -- one list shared by every dropdown; only one is open at a time
+
+local function MenuFill()
+	local options = menu.options
+	local shown = math.min(#options, MENU_ROWS)
+	menu.offset = math.max(0, math.min(menu.offset, #options - shown))
+	local value = menu.current()
+	for i = 1, MENU_ROWS do
+		local row = menu.rows[i]
+		local option = options[i + menu.offset]
+		if i <= shown and option then
+			row.option = option
+			row.text:SetText(option.text)
+			row.check:SetShown(option.value == value)
+			row:Show()
+		else
+			row.option = nil
+			row:Hide()
+		end
+	end
+	menu.more:SetShown(#options > shown)
+	menu:SetHeight(shown * MENU_ROW_HEIGHT + MENU_PAD * 2 + (#options > shown and 12 or 0))
+end
+
+local function MenuClose()
+	if menu then
+		menu.owner = nil
+		menu.catcher:Hide()
+	end
+end
+
+local function MenuCreate()
+	-- A screen-wide button under the list: a click anywhere else closes it.
+	local catcher = CreateFrame("Button", nil, UIParent)
+	catcher:SetAllPoints(UIParent)
+	catcher:SetFrameStrata("FULLSCREEN_DIALOG")
+	catcher:RegisterForClicks("AnyUp")
+	catcher:SetScript("OnClick", MenuClose)
+	catcher:Hide()
+
+	menu = Style.Frame("Frame", nil, catcher)
+	menu.catcher = catcher
+	menu:SetFrameLevel(catcher:GetFrameLevel() + 5)
+	menu:SetClampedToScreen(true)
+	menu:EnableMouse(true)
+	Style.Tooltip(menu, 0.97)
+	menu.offset = 0
+	menu.rows = {}
+
+	for i = 1, MENU_ROWS do
+		local row = CreateFrame("Button", nil, menu)
+		row:SetHeight(MENU_ROW_HEIGHT)
+		row:SetPoint("TOPLEFT", MENU_PAD, -MENU_PAD - (i - 1) * MENU_ROW_HEIGHT)
+		row:SetPoint("RIGHT", -MENU_PAD, 0)
+		row:SetHighlightTexture(Style.TEX.rowHighlight, "ADD")
+
+		row.check = row:CreateTexture(nil, "ARTWORK")
+		row.check:SetTexture(Style.TEX.check)
+		row.check:SetSize(14, 14)
+		row.check:SetPoint("LEFT", 0, 0)
+
+		row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		row.text:SetPoint("LEFT", 16, 0)
+		row.text:SetPoint("RIGHT", 0, 0)
+		row.text:SetJustifyH("LEFT")
+		row.text:SetWordWrap(false)
+
+		row:SetScript("OnClick", function(self)
+			local option, choose = self.option, menu.choose
+			MenuClose()
+			if option and choose then
+				choose(option.value)
 			end
 		end)
-		function dropdown.Update()
-			if dropdown.GenerateMenu then
-				pcall(dropdown.GenerateMenu, dropdown)
-			end
-		end
-		return dropdown
+		menu.rows[i] = row
 	end
 
-	if templated then
-		dropdown:Hide()
+	menu.more = menu:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	menu.more:SetPoint("BOTTOM", 0, MENU_PAD - 1)
+	menu.more:SetText("scroll for more")
+
+	if menu.EnableMouseWheel then
+		menu:EnableMouseWheel(true)
+		menu:SetScript("OnMouseWheel", function(_, delta)
+			menu.offset = menu.offset - (delta > 0 and 3 or -3)
+			MenuFill()
+		end)
 	end
+end
+
+local function MenuOpen(owner, getOptions, current, choose)
+	if not menu then
+		MenuCreate()
+	end
+	menu.owner = owner
+	menu.options, menu.current, menu.choose = getOptions(), current, choose
+
+	-- Start with the chosen option in sight.
+	menu.offset = 0
+	local value = current()
+	for i, option in ipairs(menu.options) do
+		if option.value == value then
+			menu.offset = i - math.ceil(MENU_ROWS / 2)
+			break
+		end
+	end
+
+	menu:SetWidth(math.max(owner:GetWidth(), 170))
+	menu:ClearAllPoints()
+	menu:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -2)
+	MenuFill()
+	menu.catcher:Show()
+end
+
+--- A dropdown over a list of { value = ..., text = ... } options.
+--   getOptions() -> list      current() -> value      choose(value)
+-- The button shows the current option; a click opens the list under it.
+function Style.Dropdown(parent, width, getOptions, current, choose)
 	local button = Style.Button(parent, "", width, 22)
-	button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	function button.Update()
 		local value = current()
 		for _, option in ipairs(getOptions()) do
@@ -356,20 +450,17 @@ function Style.Dropdown(parent, width, getOptions, current, choose)
 		end
 		button:SetText("")
 	end
-	button:SetScript("OnClick", function(_, mouseButton)
-		local options = getOptions()
-		local index = 0
-		local value = current()
-		for i, option in ipairs(options) do
-			if option.value == value then
-				index = i
-				break
-			end
+	button:SetScript("OnClick", function(self)
+		if menu and menu.owner == self then
+			MenuClose()
+		else
+			MenuOpen(self, getOptions, current, choose)
 		end
-		local step = mouseButton == "RightButton" and -1 or 1
-		local chosen = options[(index - 1 + step) % #options + 1]
-		if chosen then
-			choose(chosen.value)
+	end)
+	-- The window it sits in went away: so does its list.
+	button:SetScript("OnHide", function(self)
+		if menu and menu.owner == self then
+			MenuClose()
 		end
 	end)
 	return button
