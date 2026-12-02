@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.2
 
 - The journal's zone, level and sort lists are drawn by the addon itself. Opening them through the game's menu
   could raise "blocked from an action only available to the Blizzard UI".
