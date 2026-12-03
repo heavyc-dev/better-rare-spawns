@@ -1153,7 +1153,7 @@ local function Create()
 
 	local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	title:SetPoint("CENTER", 6, 230)
-	title:SetText("Rare Spawns")
+	title:SetText("Better Rare Spawns")
 
 	local close = Style.Close(frame, function()
 		Journal.Toggle(false)

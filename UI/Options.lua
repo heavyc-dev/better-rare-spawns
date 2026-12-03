@@ -255,7 +255,7 @@ local function Create()
 	frame:SetPoint("CENTER")
 	frame:SetFrameStrata("DIALOG")
 	frame:Hide() -- new frames start shown
-	Style.Dialog(frame, "Rare Spawns")
+	Style.Dialog(frame, "Better Rare Spawns")
 	Util.MakeMovable(frame, "options")
 	if UISpecialFrames then
 		UISpecialFrames[#UISpecialFrames + 1] = "BetterRareSpawnsOptions" -- Escape closes it
