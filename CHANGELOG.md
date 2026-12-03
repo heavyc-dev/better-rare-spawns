@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3
+
+- The minimap button's tooltip, the journal, the options window and the world map button's tooltip are titled
+  "Better Rare Spawns" rather than "Rare Spawns".
+
 ## 1.4.2
 
 - The journal's zone, level and sort lists are drawn by the addon itself. Opening them through the game's menu
