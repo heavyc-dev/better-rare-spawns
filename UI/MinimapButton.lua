@@ -36,7 +36,7 @@ end
 
 --- Fills a tooltip with what is going on right now.
 local function FillTooltip(tooltip)
-	tooltip:AddLine("Rare Spawns")
+	tooltip:AddLine("Better Rare Spawns")
 	local up, open = Hunt.Summary(summary)
 	if #summary == 0 then
 		tooltip:AddLine("Nothing up and no timers running.", 0.8, 0.8, 0.8)
