@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0
+
+- QuestieDB is now required. The game will not load the addon without it, and the CurseForge app installs it
+  alongside, so every rare and its drops are known from the start, not only the ones you have seen.
+- `/brs import` and the "Re-read QuestieDB" button say QuestieDB is not ready yet when it is still loading,
+  rather than that it is not installed.
+
 ## 1.4.3
 
 - The minimap button's tooltip, the journal, the options window and the world map button's tooltip are titled
