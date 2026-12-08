@@ -9,3 +9,6 @@ ignore:
   - .github
   - README.md
   - media/BetterRareSpawns_logo.svg
+
+required-dependencies:
+  - questiedb
