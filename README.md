@@ -66,7 +66,7 @@ No libraries, no bundled art besides the addon icon, about 430 KB.
 The addon ships no rare database. Rares come from:
 
 1. what you see in the world (always), and
-2. the [QuestieDB](https://github.com/Questie/QuestieDB) addon, if you have it installed. Its rare and
+2. the [QuestieDB](https://github.com/Questie/QuestieDB) addon, which is required. Its rare and
    rare elite NPCs, and the items they drop, are read at runtime and cached in your own saved variables.
    Nothing from it is redistributed here.
 

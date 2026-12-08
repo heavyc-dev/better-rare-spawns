@@ -6,7 +6,8 @@
 ## X-Curse-Project-ID: 1812611
 ## Version: @project-version@
 ## SavedVariables: BetterRareSpawnsDB
-## OptionalDeps: QuestieDB, TomTom, OpenMap
+## Dependencies: QuestieDB
+## OptionalDeps: TomTom, OpenMap
 ## Category: Map
 ## AddonCompartmentFunc: BetterRareSpawns_OnCompartmentClick
 ## AddonCompartmentFuncOnEnter: BetterRareSpawns_OnCompartmentEnter
