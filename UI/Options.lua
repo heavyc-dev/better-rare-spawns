@@ -314,7 +314,7 @@ local function Create()
 
 	local import = Style.Button(frame, "Re-read QuestieDB", 130, 22, function()
 		if not ns.Rares.ImportQuestie(true) then
-			ns.Print("QuestieDB is not installed (or an import is already running).")
+			ns.Print("QuestieDB is not ready yet, or an import is already running.")
 		end
 	end)
 	import:SetPoint("LEFT", test, "RIGHT", 6, 0)

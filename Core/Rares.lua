@@ -1,6 +1,6 @@
 -- Rare registry. Two sources, merged at runtime:
 --   * learned  - rares this account has actually seen (always available)
---   * imported - rares read from the QuestieDB addon when it is installed.
+--   * imported - rares read from the QuestieDB addon (a required dependency).
 --                The data is read at runtime and cached in this account's
 --                saved variables; it is never shipped with this addon.
 local ADDON, ns = ...

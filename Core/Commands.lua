@@ -58,7 +58,7 @@ end
 
 function commands.import()
 	if not Rares.ImportQuestie(true) then
-		ns.Print("QuestieDB is not installed (or an import is already running).")
+		ns.Print("QuestieDB is not ready yet, or an import is already running.")
 	end
 end
 
