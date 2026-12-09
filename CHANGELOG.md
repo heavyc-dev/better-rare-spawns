@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+- Sightings, deaths and guild sync messages the game holds back for sending too fast are now sent again a few
+  seconds later, instead of being lost. Messages the game refuses outright (not in a guild or group, inside an
+  instance) are dropped as before.
+
 ## 1.5.0
 
 - QuestieDB is now required. The game will not load the addon without it, and the CurseForge app installs it
