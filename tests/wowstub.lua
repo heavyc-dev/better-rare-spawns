@@ -324,7 +324,10 @@ ChatFrameUtil = {
 	OpenChat = function(text) T.chat[#T.chat + 1] = text end,
 }
 SOUNDKIT = { RAID_WARNING = 8959 }
-Enum = { UIMapType = { Continent = 2, Zone = 3 } }
+Enum = {
+	UIMapType = { Continent = 2, Zone = 3 },
+	SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8, NotInGuild = 10 },
+}
 
 -------------------------------------------------------------------------------
 -- Maps: two zones (1429 Elwynn, 1433 Redridge) under continent 1415.
@@ -373,7 +376,14 @@ C_VignetteInfo = {
 }
 C_ChatInfo = {
 	RegisterAddonMessagePrefix = noop,
-	SendAddonMessage = function(prefix, message, channel) T.sent[#T.sent + 1] = { prefix, message, channel } end,
+	-- T.sendResult(message, channel) may refuse a message with a result code.
+	SendAddonMessage = function(prefix, message, channel)
+		local result = T.sendResult and T.sendResult(message, channel) or 0
+		if result == 0 then
+			T.sent[#T.sent + 1] = { prefix, message, channel }
+		end
+		return result
+	end,
 	SendChatMessage = function(text, chatType, _, target) T.said[#T.said + 1] = { text, chatType, target } end,
 }
 C_AddOns = {

@@ -655,6 +655,34 @@ T.Advance(5)
 check("request sent to the guild", T.sent[1] and T.sent[1][2] == "Q:1" and T.sent[1][3] == "GUILD")
 
 -------------------------------------------------------------------------------
+section("throttled and refused sends")
+T.sent = {}
+local attempts, results = 0, {}
+T.sendResult = function(message)
+	if message:find("^D:77%d:") then
+		attempts = attempts + 1
+		return table.remove(results, 1) or 0
+	end
+end
+results = { 3, 8 } -- throttled twice, then accepted
+ns.Fire("RARE_DIED", 771, "4444-0-77", GetServerTime(), false, false)
+T.Advance(15)
+check("a throttled message is sent again", attempts == 3 and #T.sent == 1 and T.sent[1][2]:find("^D:771:"), attempts)
+attempts, results, T.sent = 0, { 10 }, {}
+ns.Fire("RARE_DIED", 772, "4444-0-77", GetServerTime(), false, false)
+T.Advance(15)
+check("a refused message is dropped", attempts == 1 and #T.sent == 0, attempts)
+attempts, results, T.sent = 0, { 3, 3, 3, 3, 3, 3, 3, 3 }, {}
+ns.Fire("RARE_DIED", 773, "4444-0-77", GetServerTime(), false, false)
+T.Advance(45)
+check("retries give up", attempts == 5 and #T.sent == 0, attempts)
+attempts, results = 0, {}
+ns.Fire("RARE_DIED", 774, "4444-0-77", GetServerTime(), false, false)
+T.Advance(5)
+check("and the queue moves on", #T.sent == 1 and T.sent[1][2]:find("^D:774:"), #T.sent)
+T.sendResult = nil
+
+-------------------------------------------------------------------------------
 section("creature details learned on sight")
 T.units.mouseover = { guid = Guid(100, "FAM0000001"), name = "Old Rare", level = 12, class = "rare", type = "Beast", family = "Wolf" }
 T.Fire("UPDATE_MOUSEOVER_UNIT")

@@ -62,25 +62,61 @@ local function Channels()
 	return list
 end
 
+-- SendAddonMessage returns an Enum.SendAddonMessageResult (older clients a
+-- boolean). Throttled messages are tried again; anything else refused (not in
+-- a guild or group, instance lockdown, ...) is dropped.
+local Result = Enum and Enum.SendAddonMessageResult or {}
+local SUCCESS = Result.Success or 0
+local THROTTLED = { [Result.AddonMessageThrottle or 3] = true, [Result.ChannelThrottle or 8] = true }
+local MAX_RETRIES = 4 -- a throttled message is tried again at most this often
+local retry -- the throttled message going out next: { text, channels, tries }
+
+--- "sent", "retry" or "drop".
+local function TrySend(text, channel)
+	local ok, result = pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, channel)
+	if not ok then
+		return "drop"
+	elseif result == nil or result == true or result == SUCCESS then
+		return "sent"
+	elseif result == false or THROTTLED[result] then
+		return "retry"
+	end
+	return "drop"
+end
+
 -- Live sightings and deaths go out before sync traffic, so a long sync
 -- answer never delays or crowds out news.
 local function Flush()
 	sender = nil
-	local message = table.remove(liveQueue, 1)
-	if message then
-		for _, channel in ipairs(Channels()) do
-			-- Sending is refused in some restricted situations; that is fine.
-			pcall(C_ChatInfo.SendAddonMessage, PREFIX, message, channel)
+	local item = retry
+	retry = nil
+	if not item then
+		local text = table.remove(liveQueue, 1)
+		if text then
+			item = { text = text, channels = Channels(), tries = 0 }
+		else
+			text = table.remove(syncQueue, 1)
+			if not text then
+				return
+			end
+			-- Sync traffic: guild only.
+			item = { text = text, channels = { "GUILD" }, tries = 0 }
 		end
-	else
-		message = table.remove(syncQueue, 1)
-		if not message then
-			return
-		end
-		-- Sync traffic: guild only.
-		pcall(C_ChatInfo.SendAddonMessage, PREFIX, message, "GUILD")
 	end
-	if #liveQueue + #syncQueue > 0 then
+	local again = {}
+	for _, channel in ipairs(item.channels) do
+		if TrySend(item.text, channel) == "retry" then
+			again[#again + 1] = channel
+		end
+	end
+	if #again > 0 and item.tries < MAX_RETRIES then
+		item.channels, item.tries = again, item.tries + 1
+		retry = item
+	end
+	if retry then
+		-- Back off: 2.4, 4.8, 9.6, 19.2 seconds.
+		sender = C_Timer.NewTimer(1.2 * 2 ^ retry.tries, Flush)
+	elseif #liveQueue + #syncQueue > 0 then
 		sender = C_Timer.NewTimer(1.2, Flush)
 	end
 end
