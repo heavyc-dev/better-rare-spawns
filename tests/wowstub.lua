@@ -105,6 +105,7 @@ WorldMapFrame.ScrollContainer.Child = CreateFrame("Frame")
 WorldMapFrame.ScrollContainer.Child.__width = 1000
 WorldMapFrame.ScrollContainer.Child.__height = 660
 WorldMapFrame.OnCanvasScaleChanged = noop
+WorldMapFrame.OnMapChanged = noop
 GameTooltip = CreateFrame("GameTooltip", "GameTooltip")
 DEFAULT_CHAT_FRAME = CreateFrame("Frame")
 UIErrorsFrame = CreateFrame("Frame")

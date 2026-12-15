@@ -1058,6 +1058,14 @@ do
 	ns.MapPins.Refresh()
 	check("without OpenMap a zone map shows only its own rares", NeighbourPin() == nil)
 
+	-- A client that never announces MapCanvas.MapSet still redraws at once.
+	T.mapShown = 1433
+	WorldMapFrame:OnMapChanged()
+	check("changing the map redraws without the MapSet callback", NeighbourPin() ~= nil)
+	T.mapShown = 1429
+	WorldMapFrame:OnMapChanged()
+	check("and again on the way back", NeighbourPin() == nil)
+
 	-- Redridge lies one map width east of Elwynn on this stitched world.
 	local stitched, callbacks, menu, refreshed = true, {}, nil, 0
 	OpenMapAPI = {

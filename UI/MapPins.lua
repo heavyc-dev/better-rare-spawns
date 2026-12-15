@@ -30,6 +30,7 @@ local hoverID, focusID, focusUntil
 local expandID, expandUntil
 local EXPAND_LINGER = 2.5
 local refreshing = false
+local drawnMap -- the map the last redraw was for
 
 local function Settings()
 	return ns.db.settings.map
@@ -445,6 +446,7 @@ end
 Redraw = function()
 	local settings = Settings()
 	local mapID = WorldMapFrame:GetMapID()
+	drawnMap = mapID
 	local stitched = Stitched()
 	LiftOverlay(stitched)
 	if toggle then
@@ -779,8 +781,15 @@ local function Setup()
 		EventRegistry:RegisterCallback("MapCanvas.MapSet", function()
 			MapPins.Refresh()
 		end, MapPins)
-	elseif WorldMapFrame.OnMapChanged then
-		hooksecurefunc(WorldMapFrame, "OnMapChanged", MapPins.Refresh)
+	end
+	if WorldMapFrame.OnMapChanged then
+		-- Not every client announces MapCanvas.MapSet. Where both arrive, the
+		-- second finds the map already drawn.
+		hooksecurefunc(WorldMapFrame, "OnMapChanged", function()
+			if WorldMapFrame:GetMapID() ~= drawnMap then
+				MapPins.Refresh()
+			end
+		end)
 	end
 	if WorldMapFrame.OnCanvasScaleChanged then
 		-- Fires on every step of a smooth zoom: keep that cheap.
