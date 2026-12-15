@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.2
+
+- World map pins are redrawn as soon as the map changes zone on every client. On a client that does not announce
+  the change the way the addon listened for, the previous zone's pins could stay for up to ten seconds.
+
 ## 1.5.1
 
 - Sightings, deaths and guild sync messages the game holds back for sending too fast are now sent again a few
