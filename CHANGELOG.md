@@ -1,11 +1,8 @@
 # Changelog
 
-## 1.6.0
+## 1.5.3
 
-- New option "Show every rare on continent maps": the continent and world maps then pin every rare, merged into
-  counted pins, instead of only the ones that are up, due or wanted.
-- The world map of Azeroth shows rare pins like a continent map does. It showed none before.
-- The world map button's tooltip says whether pins are shown, and on a continent or world map why only some
+- The world map button's tooltip says whether pins are shown, and on a continent or world map why few or no
   rares are pinned there. Clicking it on such a map could look like it did nothing.
 
 ## 1.5.2
