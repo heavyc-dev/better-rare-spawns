@@ -336,18 +336,7 @@ end
 
 local ACTIVE = { up = true, overdue = true, window = true }
 
---- True for a map that shows many zones at once: a continent, or the world.
-local function IsOverview(mapID)
-	local info = mapID and C_Map.GetMapInfo(mapID)
-	if not info then
-		return false
-	end
-	local types = Enum and Enum.UIMapType
-	return info.mapType == (types and types.Continent or 2) or info.mapType == (types and types.World or 1)
-end
-
---- Items for a continent or world map, one pin per rare: only rares worth
--- travelling for, or every rare when that is asked for.
+--- Items for a continent map: only rares worth travelling for, one pin each.
 local function CollectContinent(mapID, items, settings)
 	local maps = Rares.Maps()
 	if not maps then
@@ -360,7 +349,7 @@ local function CollectContinent(mapID, items, settings)
 				-- A rare with spawns in several zones is listed under each: one pin.
 				if not done[entry.id] and Passes(entry, settings) then
 					local state = StateOf(entry.id)
-					if settings.continentAll or ACTIVE[state] or Hunt.IsWanted(entry.id) then
+					if ACTIVE[state] or Hunt.IsWanted(entry.id) then
 						-- A fresh sighting comes back on its own map, which need not
 						-- be zoneMap: translate from the map the point belongs to.
 						local pointMap, x, y = Status.BestPoint(entry.id, zoneMap)
@@ -469,9 +458,10 @@ Redraw = function()
 	end
 
 	local items = {}
+	local info = C_Map.GetMapInfo(mapID)
 	local continentType = Enum and Enum.UIMapType and Enum.UIMapType.Continent or 2
-	if IsOverview(mapID) then
-		if settings.continent or settings.continentAll then
+	if info and info.mapType == continentType then
+		if settings.continent then
 			CollectContinent(mapID, items, settings)
 		end
 	else
@@ -660,16 +650,18 @@ function MapPins.Describe(mapID, settings)
 	if not settings.enabled then
 		return "Rare pins are hidden"
 	end
-	if not IsOverview(mapID) then
-		return "Rare pins are shown"
+	local info = mapID and C_Map.GetMapInfo(mapID)
+	local types = Enum and Enum.UIMapType
+	local mapType = info and info.mapType
+	if mapType == (types and types.Continent or 2) then
+		if settings.continent then
+			return "Rare pins are shown", "A continent map shows only rares that are up, due or wanted. Open a zone to see every rare."
+		end
+		return "Rare pins are off for continent maps", "Open a zone to see its rares."
+	elseif mapType and mapType < (types and types.Continent or 2) then
+		return "No rare pins on this map", "Open a zone to see its rares."
 	end
-	if settings.continentAll then
-		return "Rare pins are shown"
-	end
-	if settings.continent then
-		return "Rare pins are shown", "This map shows only rares that are up, due or wanted. Open a zone to see every rare, or turn on \"Show every rare on continent maps\" in the options."
-	end
-	return "Rare pins are off for this map", "Open a zone to see its rares, or turn on \"Show every rare on continent maps\" in the options."
+	return "Rare pins are shown"
 end
 
 local function CreateToggle()

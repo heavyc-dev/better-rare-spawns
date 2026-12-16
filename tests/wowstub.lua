@@ -360,8 +360,6 @@ C_Map = {
 	GetMapRectOnMap = function(from, to)
 		if to == 1415 and from == 1429 then return 0.4, 0.5, 0.6, 0.7 end
 		if to == 1415 and from == 1433 then return 0.5, 0.6, 0.6, 0.7 end
-		if to == 947 and from == 1429 then return 0.80, 0.82, 0.60, 0.62 end
-		if to == 947 and from == 1433 then return 0.82, 0.84, 0.60, 0.62 end
 	end,
 	GetMapChildrenInfo = function() return { maps[1429], maps[1433] } end,
 	GetAreaInfo = function(areaID) return ({ [12] = "Elwynn Forest", [44] = "Redridge Mountains" })[areaID] end,

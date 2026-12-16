@@ -322,40 +322,19 @@ T.mapShown = 1415
 ns.MapPins.Refresh()
 check("continent map shows only active rares", VisiblePins() >= 1 and VisiblePins() < zoomedOut, VisiblePins())
 do
-	local function Drawn()
-		local ids, n = {}, 0
-		for _, frame in ipairs(T.frames) do
-			if frame.items and frame.__parent == BetterRareSpawnsMapOverlay and frame:IsShown() then
-				for _, item in ipairs(frame.items) do
-					if not ids[item.id] then ids[item.id], n = true, n + 1 end
-				end
-			end
-		end
-		return n
-	end
-	local activeOnly = Drawn()
-	local what, note = ns.MapPins.Describe(1415, ns.db.settings.map)
+	local map = ns.db.settings.map
+	local what, note = ns.MapPins.Describe(1415, map)
 	check("the map button says a continent shows only active rares", what == "Rare pins are shown" and note and note:find("only rares"))
-	T.mapShown = 947
-	ns.MapPins.Refresh()
-	check("world map shows the active rares too", Drawn() == activeOnly, Drawn() .. " vs " .. activeOnly)
-	T.mapShown = 1415
-	ns.db.settings.map.continentAll = true
-	ns.MapPins.Refresh()
-	local all = 0
-	for id, entry in pairs(ns.Rares.All()) do
-		if (entry.spawns[1429] or entry.spawns[1433]) and not ns.Rares.IsIgnored(id) then all = all + 1 end
-	end
-	check("continent map shows every rare when asked", Drawn() > activeOnly and Drawn() == all, Drawn() .. " of " .. all)
-	what, note = ns.MapPins.Describe(1415, ns.db.settings.map)
-	check("and the button no longer adds a note", what == "Rare pins are shown" and note == nil)
-	ns.db.settings.map.continentAll = false
-	ns.db.settings.map.continent = false
-	ns.MapPins.Refresh()
-	check("continent pins can be turned off", Drawn() == 0 and ns.MapPins.Describe(1415, ns.db.settings.map) == "Rare pins are off for this map")
-	check("a zone map is not affected", ns.MapPins.Describe(1429, ns.db.settings.map) == "Rare pins are shown")
-	ns.db.settings.map.continent = true
-	ns.MapPins.Refresh()
+	what, note = ns.MapPins.Describe(947, map)
+	check("and that the world map has no pins", what == "No rare pins on this map" and note ~= nil)
+	what, note = ns.MapPins.Describe(1429, map)
+	check("and nothing more on a zone map", what == "Rare pins are shown" and note == nil)
+	map.continent = false
+	check("and when continent pins are off", ns.MapPins.Describe(1415, map) == "Rare pins are off for continent maps")
+	map.continent = true
+	map.enabled = false
+	check("and when pins are hidden", ns.MapPins.Describe(1429, map) == "Rare pins are hidden")
+	map.enabled = true
 end
 
 ns.db.settings.map.enabled = false
