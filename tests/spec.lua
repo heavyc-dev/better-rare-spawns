@@ -321,21 +321,6 @@ T.canvasScale = 1
 T.mapShown = 1415
 ns.MapPins.Refresh()
 check("continent map shows only active rares", VisiblePins() >= 1 and VisiblePins() < zoomedOut, VisiblePins())
-do
-	local map = ns.db.settings.map
-	local what, note = ns.MapPins.Describe(1415, map)
-	check("the map button says a continent shows only active rares", what == "Rare pins are shown" and note and note:find("only rares"))
-	what, note = ns.MapPins.Describe(947, map)
-	check("and that the world map has no pins", what == "No rare pins on this map" and note ~= nil)
-	what, note = ns.MapPins.Describe(1429, map)
-	check("and nothing more on a zone map", what == "Rare pins are shown" and note == nil)
-	map.continent = false
-	check("and when continent pins are off", ns.MapPins.Describe(1415, map) == "Rare pins are off for continent maps")
-	map.continent = true
-	map.enabled = false
-	check("and when pins are hidden", ns.MapPins.Describe(1429, map) == "Rare pins are hidden")
-	map.enabled = true
-end
 
 ns.db.settings.map.enabled = false
 ns.Fire("SETTINGS_CHANGED")

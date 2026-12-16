@@ -644,26 +644,6 @@ end
 -- Setup
 -------------------------------------------------------------------------------
 
---- What the world map shows of the rares on this map, for the button's
--- tooltip: a headline, and a note when that is less than every rare.
-function MapPins.Describe(mapID, settings)
-	if not settings.enabled then
-		return "Rare pins are hidden"
-	end
-	local info = mapID and C_Map.GetMapInfo(mapID)
-	local types = Enum and Enum.UIMapType
-	local mapType = info and info.mapType
-	if mapType == (types and types.Continent or 2) then
-		if settings.continent then
-			return "Rare pins are shown", "A continent map shows only rares that are up, due or wanted. Open a zone to see every rare."
-		end
-		return "Rare pins are off for continent maps", "Open a zone to see its rares."
-	elseif mapType and mapType < (types and types.Continent or 2) then
-		return "No rare pins on this map", "Open a zone to see its rares."
-	end
-	return "Rare pins are shown"
-end
-
 local function CreateToggle()
 	local parent = WorldMapFrame.ScrollContainer or WorldMapFrame
 	local button = CreateFrame("Button", "BetterRareSpawnsMapToggle", parent)
@@ -694,39 +674,19 @@ local function CreateToggle()
 			ns.Fire("SETTINGS_CHANGED")
 		end
 	end)
-	local hovered = false
-	local function ShowTip()
-		local settings = Settings()
-		GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+	button:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText("Better Rare Spawns")
-		-- Say what the map shows now: a click that changes nothing visible
-		-- (a map with no pins to show) would otherwise look broken.
-		local what, note = MapPins.Describe(WorldMapFrame:GetMapID(), settings)
-		GameTooltip:AddLine(what, 1, 0.82, 0)
-		if note then
-			GameTooltip:AddLine(note, 0.7, 0.7, 0.7, true)
-		end
-		GameTooltip:AddLine(" ")
 		GameTooltip:AddLine("Click: show / hide rare pins", 1, 1, 1)
 		GameTooltip:AddLine("Shift-click: rare journal", 1, 1, 1)
 		GameTooltip:AddLine("Right-click: options", 1, 1, 1)
 		GameTooltip:Show()
-	end
-	button:SetScript("OnEnter", function()
-		hovered = true
-		ShowTip()
 	end)
 	button:SetScript("OnLeave", function()
-		hovered = false
 		GameTooltip:Hide()
 	end)
 
-	ns.Listen("SETTINGS_CHANGED", function()
-		Update()
-		if hovered then
-			ShowTip() -- the click just changed what it says
-		end
-	end)
+	ns.Listen("SETTINGS_CHANGED", Update)
 	Update()
 	toggle = button
 end

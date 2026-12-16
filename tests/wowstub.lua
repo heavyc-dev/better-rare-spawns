@@ -334,7 +334,6 @@ Enum = {
 -- Maps: two zones (1429 Elwynn, 1433 Redridge) under continent 1415.
 -------------------------------------------------------------------------------
 local maps = {
-	[947] = { mapID = 947, name = "Azeroth", mapType = 1 },
 	[1415] = { mapID = 1415, name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
 	[1429] = { mapID = 1429, name = "Elwynn Forest", mapType = 3, parentMapID = 1415 },
 	[1433] = { mapID = 1433, name = "Redridge Mountains", mapType = 3, parentMapID = 1415 },

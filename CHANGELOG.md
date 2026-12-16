@@ -1,10 +1,5 @@
 # Changelog
 
-## 1.5.3
-
-- The world map button's tooltip says whether pins are shown, and on a continent or world map why few or no
-  rares are pinned there. Clicking it on such a map could look like it did nothing.
-
 ## 1.5.2
 
 - World map pins are redrawn as soon as the map changes zone on every client. On a client that does not announce
