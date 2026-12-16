@@ -41,6 +41,7 @@ local LAYOUT = {
 		title = "Map",
 		{ "map", "enabled", "Show pins on the world map" },
 		{ "map", "continent", "Show active rares on continent maps" },
+		{ "map", "continentAll", "Show every rare on continent maps" },
 		{ "map", "labels", "Show names under pins" },
 		{ "map", "compact", "One pin per rare (hover shows the rest)" },
 		{ "map", "scale", "Pin size", { 0.8, 1.0, 1.25, 1.5 }, "%.2fx" },

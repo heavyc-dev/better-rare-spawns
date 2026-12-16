@@ -15,7 +15,8 @@ No libraries, no bundled art besides the addon icon, about 430 KB.
   on your cursor.
 - **Respawn timers** learned from what you witness (death, then the next spawn), kept per layer.
 - **World map pins** coloured by state: up, window open, overdue, dead, unknown. Pins that would overlap
-  merge into one counted pin and split when you zoom in. Continent maps show only rares worth the trip.
+  merge into one counted pin and split when you zoom in. Continent and world maps show only rares worth the trip,
+  or every rare with the option on.
 - **Hover card** next to the pin: instant, never under the cursor, timers count live, and stacked pins
   list every rare in one card.
 - **Minimap dots**, with the tracked rare pinned to the rim when it is out of range.

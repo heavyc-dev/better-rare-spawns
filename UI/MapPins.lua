@@ -336,7 +336,18 @@ end
 
 local ACTIVE = { up = true, overdue = true, window = true }
 
---- Items for a continent map: only rares worth travelling for, one pin each.
+--- True for a map that shows many zones at once: a continent, or the world.
+local function IsOverview(mapID)
+	local info = mapID and C_Map.GetMapInfo(mapID)
+	if not info then
+		return false
+	end
+	local types = Enum and Enum.UIMapType
+	return info.mapType == (types and types.Continent or 2) or info.mapType == (types and types.World or 1)
+end
+
+--- Items for a continent or world map, one pin per rare: only rares worth
+-- travelling for, or every rare when that is asked for.
 local function CollectContinent(mapID, items, settings)
 	local maps = Rares.Maps()
 	if not maps then
@@ -349,7 +360,7 @@ local function CollectContinent(mapID, items, settings)
 				-- A rare with spawns in several zones is listed under each: one pin.
 				if not done[entry.id] and Passes(entry, settings) then
 					local state = StateOf(entry.id)
-					if ACTIVE[state] or Hunt.IsWanted(entry.id) then
+					if settings.continentAll or ACTIVE[state] or Hunt.IsWanted(entry.id) then
 						-- A fresh sighting comes back on its own map, which need not
 						-- be zoneMap: translate from the map the point belongs to.
 						local pointMap, x, y = Status.BestPoint(entry.id, zoneMap)
@@ -458,10 +469,9 @@ Redraw = function()
 	end
 
 	local items = {}
-	local info = C_Map.GetMapInfo(mapID)
 	local continentType = Enum and Enum.UIMapType and Enum.UIMapType.Continent or 2
-	if info and info.mapType == continentType then
-		if settings.continent then
+	if IsOverview(mapID) then
+		if settings.continent or settings.continentAll then
 			CollectContinent(mapID, items, settings)
 		end
 	else
@@ -644,6 +654,24 @@ end
 -- Setup
 -------------------------------------------------------------------------------
 
+--- What the world map shows of the rares on this map, for the button's
+-- tooltip: a headline, and a note when that is less than every rare.
+function MapPins.Describe(mapID, settings)
+	if not settings.enabled then
+		return "Rare pins are hidden"
+	end
+	if not IsOverview(mapID) then
+		return "Rare pins are shown"
+	end
+	if settings.continentAll then
+		return "Rare pins are shown"
+	end
+	if settings.continent then
+		return "Rare pins are shown", "This map shows only rares that are up, due or wanted. Open a zone to see every rare, or turn on \"Show every rare on continent maps\" in the options."
+	end
+	return "Rare pins are off for this map", "Open a zone to see its rares, or turn on \"Show every rare on continent maps\" in the options."
+end
+
 local function CreateToggle()
 	local parent = WorldMapFrame.ScrollContainer or WorldMapFrame
 	local button = CreateFrame("Button", "BetterRareSpawnsMapToggle", parent)
@@ -674,19 +702,39 @@ local function CreateToggle()
 			ns.Fire("SETTINGS_CHANGED")
 		end
 	end)
-	button:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	local hovered = false
+	local function ShowTip()
+		local settings = Settings()
+		GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
 		GameTooltip:SetText("Better Rare Spawns")
+		-- Say what the map shows now: a click that changes nothing visible
+		-- (a map with no pins to show) would otherwise look broken.
+		local what, note = MapPins.Describe(WorldMapFrame:GetMapID(), settings)
+		GameTooltip:AddLine(what, 1, 0.82, 0)
+		if note then
+			GameTooltip:AddLine(note, 0.7, 0.7, 0.7, true)
+		end
+		GameTooltip:AddLine(" ")
 		GameTooltip:AddLine("Click: show / hide rare pins", 1, 1, 1)
 		GameTooltip:AddLine("Shift-click: rare journal", 1, 1, 1)
 		GameTooltip:AddLine("Right-click: options", 1, 1, 1)
 		GameTooltip:Show()
+	end
+	button:SetScript("OnEnter", function()
+		hovered = true
+		ShowTip()
 	end)
 	button:SetScript("OnLeave", function()
+		hovered = false
 		GameTooltip:Hide()
 	end)
 
-	ns.Listen("SETTINGS_CHANGED", Update)
+	ns.Listen("SETTINGS_CHANGED", function()
+		Update()
+		if hovered then
+			ShowTip() -- the click just changed what it says
+		end
+	end)
 	Update()
 	toggle = button
 end

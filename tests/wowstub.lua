@@ -334,6 +334,7 @@ Enum = {
 -- Maps: two zones (1429 Elwynn, 1433 Redridge) under continent 1415.
 -------------------------------------------------------------------------------
 local maps = {
+	[947] = { mapID = 947, name = "Azeroth", mapType = 1 },
 	[1415] = { mapID = 1415, name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
 	[1429] = { mapID = 1429, name = "Elwynn Forest", mapType = 3, parentMapID = 1415 },
 	[1433] = { mapID = 1433, name = "Redridge Mountains", mapType = 3, parentMapID = 1415 },
@@ -359,6 +360,8 @@ C_Map = {
 	GetMapRectOnMap = function(from, to)
 		if to == 1415 and from == 1429 then return 0.4, 0.5, 0.6, 0.7 end
 		if to == 1415 and from == 1433 then return 0.5, 0.6, 0.6, 0.7 end
+		if to == 947 and from == 1429 then return 0.80, 0.82, 0.60, 0.62 end
+		if to == 947 and from == 1433 then return 0.82, 0.84, 0.60, 0.62 end
 	end,
 	GetMapChildrenInfo = function() return { maps[1429], maps[1433] } end,
 	GetAreaInfo = function(areaID) return ({ [12] = "Elwynn Forest", [44] = "Redridge Mountains" })[areaID] end,
