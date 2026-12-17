@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.4
+
+- The journal's "killed X / Y" line shows a completion percentage, for example "killed 7 / 12 (58%) in Elwynn
+  Forest". The percentage is rounded down, so 100% means every rare.
+- The count and percentage follow everything the list is narrowed by - the tab, zone, level range and search -
+  not only the zone. The "Not killed yet" tab counts the rares it would list if killed ones were shown too.
+
 ## 1.5.3
 
 - A rare's journal page has a "Killed" checkbox to mark it as killed by hand, for kills made before you had the
