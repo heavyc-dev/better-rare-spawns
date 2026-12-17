@@ -14,6 +14,13 @@ local DROPS_PER_ROW = 8
 local DROP_ROWS = 2
 local LEFT = 28 -- left edge of the page area inside the book art
 local PAGE_WIDTH = 312
+-- The list page: two columns of rows, then the "killed X / Y" line under the
+-- last row. The line is placed from these numbers, so it stays clear of the
+-- rows and of the page arrows below it (their top edge is 121 px up).
+local ROW_TOP = -110 -- top of the first row, from the top of the frame
+local ROW_HEIGHT = 40
+local ROW_PITCH = 44 -- one row to the next
+local LIST_BOTTOM = ROW_TOP - (PER_PAGE / 2 - 1) * ROW_PITCH - ROW_HEIGHT
 
 local TABS = {
 	{ key = "all", title = "All rares", icon = "Interface\\Icons\\INV_Misc_Book_09", tip = "Every rare the addon knows." },
@@ -342,8 +349,8 @@ end
 local function CreateRow(index)
 	local row = CreateFrame("Button", nil, listView)
 	local column, line = (index - 1) % 2, math.floor((index - 1) / 2)
-	row:SetSize(152, 40)
-	row:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT + column * 160, -110 - line * 46)
+	row:SetSize(152, ROW_HEIGHT)
+	row:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT + column * 160, ROW_TOP - line * ROW_PITCH)
 	row:RegisterForClicks("LeftButtonUp")
 
 	-- Portrait slot: dark well, tinted skull as a fallback, then the creature's
@@ -961,8 +968,8 @@ local function CreateListView()
 	listView.empty:SetPoint("TOP", frame, "TOPLEFT", LEFT + PAGE_WIDTH / 2, -170)
 	listView.empty:SetWidth(PAGE_WIDTH - 20)
 
-	listView.count = Style.Ink(listView:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), true)
-	listView.count:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", LEFT + PAGE_WIDTH, 124)
+	listView.count = Style.Ink(listView:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
+	listView.count:SetPoint("TOPRIGHT", frame, "TOPLEFT", LEFT + PAGE_WIDTH, LIST_BOTTOM - 3)
 end
 
 local function CreateDetail()
