@@ -14,7 +14,7 @@ local DROPS_PER_ROW = 8
 local DROP_ROWS = 2
 local LEFT = 28 -- left edge of the page area inside the book art
 local PAGE_WIDTH = 312
--- The list page: two columns of rows, then the "killed X / Y" line under the
+-- The list page: two columns of rows, then the "killed X / Y (Z%)" line under the
 -- last row. The line is placed from these numbers, so it stays clear of the
 -- rows and of the page arrows below it (their top edge is 121 px up).
 local ROW_TOP = -110 -- top of the first row, from the top of the frame
@@ -58,7 +58,8 @@ local RANK_LABEL = { rare = "Rare", rareelite = "Rare Elite" }
 
 local filter = { tab = "all", zone = false, level = "any", sort = "level", search = "" }
 local list = {} -- filtered, sorted: { id, name, level, state, map, rank }
-local listZone -- the zone the list is narrowed to, if any: progress is counted for it
+local listZone -- the zone the list is narrowed to, if any: named on the progress line
+local listKilled, listTotal = 0, 0 -- progress over the rares the filters let through
 local page = 1
 local selected -- npcID shown on the detail page, or nil for the list
 local stale = false
@@ -199,6 +200,10 @@ function Journal.Collect()
 	local queryNumber = tonumber(query)
 	local zone = filter.zone or (filter.tab == "zone" and playerMap) or nil
 	listZone = zone
+	listKilled, listTotal = 0, 0
+	-- The "not killed yet" tab counts progress as if it showed killed rares too,
+	-- or it would always read 0%.
+	local todo = filter.tab == "todo"
 
 	for npcID, entry in pairs(Rares.All()) do
 		local ignored = Rares.IsIgnored(npcID)
@@ -217,8 +222,6 @@ function Journal.Collect()
 			pass = entry.learned == true
 		elseif filter.tab == "wanted" then
 			pass = Hunt.IsWanted(npcID)
-		elseif filter.tab == "todo" then
-			pass = not Hunt.IsKilled(npcID)
 		elseif filter.tab == "dungeon" then
 			pass = entry.dungeon ~= nil
 		elseif filter.tab == "pets" then
@@ -264,6 +267,14 @@ function Journal.Collect()
 		end
 
 		if pass then
+			listTotal = listTotal + 1
+			if Hunt.IsKilled(npcID) then
+				listKilled = listKilled + 1
+				pass = not todo
+			end
+		end
+
+		if pass then
 			list[#list + 1] = { id = npcID, name = name, level = entry.level or 0, state = state, map = mapID, rank = entry.rank, dungeon = entry.dungeon }
 		end
 	end
@@ -274,6 +285,12 @@ end
 
 function Journal.GetList()
 	return list
+end
+
+--- killedRares, rares, percent among the rares the current filters let
+-- through. The percentage is rounded down, so 100 means every one.
+function Journal.Progress()
+	return listKilled, listTotal, listTotal > 0 and math.floor(listKilled / listTotal * 100) or 0
 end
 
 local function PageCount()
@@ -494,9 +511,9 @@ local function RenderList()
 		end
 	end
 	listView.empty:SetText(empty or "")
-	local killed, total = Hunt.Progress(listZone)
+	local killed, total, percent = Journal.Progress()
 	local where = listZone and (" in " .. (Util.MapName(listZone) or "this zone")) or ""
-	listView.count:SetText(string.format("%d %s  -  killed %d / %d%s", #list, #list == 1 and "rare" or "rares", killed, total, where))
+	listView.count:SetText(string.format("%d %s  -  killed %d / %d (%d%%)%s", #list, #list == 1 and "rare" or "rares", killed, total, percent, where))
 end
 
 -------------------------------------------------------------------------------

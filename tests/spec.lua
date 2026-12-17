@@ -572,6 +572,21 @@ check("zone progress counts the zone's rares", zoneTotal == expectTotal and zone
 	zoneKilled .. "/" .. zoneTotal)
 check("zone progress includes its killed rare", zoneKilled >= 1)
 
+local allKilled, allTotal, allPercent = Journal.Progress()
+check("not-killed tab still counts killed rares in its progress",
+	allKilled >= 1 and allTotal == #Journal.GetList() + allKilled and allPercent == math.floor(allKilled / allTotal * 100),
+	allKilled .. "/" .. allTotal .. " " .. allPercent .. "%")
+Journal.SetFilter("tab", "all")
+Journal.SetFilter("zone", 1429)
+local fKilled, fTotal = Journal.Progress()
+check("journal progress follows the zone filter", fKilled == zoneKilled and fTotal == zoneTotal, fKilled .. "/" .. fTotal)
+Journal.SetFilter("zone", false)
+Journal.SetFilter("level", "21-30")
+fKilled, fTotal = Journal.Progress()
+check("journal progress follows the level filter", fTotal == #Journal.GetList() and fTotal < allTotal and fKilled <= fTotal, fKilled .. "/" .. fTotal)
+Journal.SetFilter("level", "any")
+Journal.SetFilter("tab", "todo")
+
 check("a rare can be marked as killed", Hunt.SetMarked(101, true) and Hunt.IsKilled(101) and Hunt.IsMarked(101) and Hunt.Kills(101) == 0)
 check("a mark counts toward progress", (Hunt.Progress()) == killed + 1)
 Journal.Refresh()
