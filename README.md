@@ -26,7 +26,8 @@ No libraries, no bundled art besides the addon icon, about 430 KB.
   and its drops as item buttons with the normal item tooltips.
 - **Zone list** (`/brs list`) for the current zone, most promising first.
 - **Kill log**: kills you got credit for (group kill or loot), with first-kill date, a tick on the map pin and
-  journal row, and "killed 42 / 438" progress.
+  journal row, and "killed 42 / 438" progress, counted for the zone when the journal is narrowed to one. Tick
+  "Killed" on a rare's journal page to mark kills from before you had the addon.
 - **Wanted list**: star a rare, or right-click one of its drops to want that item (every rare dropping it
   becomes wanted). Wanted rares alert louder, stay on the continent map, and raise a notice when their spawn
   window opens, wherever you are.

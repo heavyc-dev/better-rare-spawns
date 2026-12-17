@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.3
+
+- A rare's journal page has a "Killed" checkbox to mark it as killed by hand, for kills made before you had the
+  addon. A marked rare gets the tick on its pin and journal row, leaves the "Not killed yet" tab and counts toward
+  your progress. A kill the addon logged itself cannot be unticked.
+- The journal's "killed X / Y" count is for the zone when the list is narrowed to one (the "This zone" tab or the
+  zone list), for example "killed 7 / 12 in Elwynn Forest".
+
 ## 1.5.2
 
 - World map pins are redrawn as soon as the map changes zone on every client. On a client that does not announce

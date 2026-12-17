@@ -50,6 +50,7 @@ local RANK_LABEL = { rare = "Rare", rareelite = "Rare Elite" }
 
 local filter = { tab = "all", zone = false, level = "any", sort = "level", search = "" }
 local list = {} -- filtered, sorted: { id, name, level, state, map, rank }
+local listZone -- the zone the list is narrowed to, if any: progress is counted for it
 local page = 1
 local selected -- npcID shown on the detail page, or nil for the list
 local stale = false
@@ -189,6 +190,7 @@ function Journal.Collect()
 	local query = strlower(strtrim(filter.search or ""))
 	local queryNumber = tonumber(query)
 	local zone = filter.zone or (filter.tab == "zone" and playerMap) or nil
+	listZone = zone
 
 	for npcID, entry in pairs(Rares.All()) do
 		local ignored = Rares.IsIgnored(npcID)
@@ -208,7 +210,7 @@ function Journal.Collect()
 		elseif filter.tab == "wanted" then
 			pass = Hunt.IsWanted(npcID)
 		elseif filter.tab == "todo" then
-			pass = Hunt.Kills(npcID) == 0
+			pass = not Hunt.IsKilled(npcID)
 		elseif filter.tab == "dungeon" then
 			pass = entry.dungeon ~= nil
 		elseif filter.tab == "pets" then
@@ -462,7 +464,7 @@ local function RenderList()
 				row.zone:SetText(item.map and Util.MapName(item.map) or item.dungeon or "Location unknown")
 				row.zone:SetTextColor(Style.INK_FAINT[1], Style.INK_FAINT[2], Style.INK_FAINT[3])
 			end
-			row.tick:SetShown(Hunt.Kills(item.id) > 0)
+			row.tick:SetShown(Hunt.IsKilled(item.id))
 			row.star:SetShown(Hunt.IsWanted(item.id))
 			SetPortraitModel(row.model, item.id)
 			row:Show()
@@ -484,8 +486,9 @@ local function RenderList()
 		end
 	end
 	listView.empty:SetText(empty or "")
-	local killed, total = Hunt.Progress()
-	listView.count:SetText(string.format("%d %s  -  killed %d / %d", #list, #list == 1 and "rare" or "rares", killed, total))
+	local killed, total = Hunt.Progress(listZone)
+	local where = listZone and (" in " .. (Util.MapName(listZone) or "this zone")) or ""
+	listView.count:SetText(string.format("%d %s  -  killed %d / %d%s", #list, #list == 1 and "rare" or "rares", killed, total, where))
 end
 
 -------------------------------------------------------------------------------
@@ -575,6 +578,8 @@ local function RenderDetail()
 	local kills, firstKill = Hunt.Kills(npcID)
 	if kills > 0 then
 		lines[#lines + 1] = string.format("Killed by you: %d (first %s)", kills, date("%Y-%m-%d", firstKill))
+	elseif Hunt.IsMarked(npcID) then
+		lines[#lines + 1] = "Marked as killed"
 	else
 		lines[#lines + 1] = "Not killed yet"
 	end
@@ -622,6 +627,9 @@ local function RenderDetail()
 	end
 	detail.info:SetText(table.concat(lines, "\n"))
 	detail.wanted:SetChecked(Hunt.IsStarred(npcID))
+	detail.killed:SetChecked(Hunt.IsKilled(npcID))
+	-- A logged kill stays: only a mark made by hand can be taken off.
+	detail.killed:SetEnabled(kills == 0)
 
 	local zones = {}
 	for mapID, points in pairs(entry.spawns) do
@@ -984,6 +992,30 @@ local function CreateDetail()
 		GameTooltip:Show()
 	end)
 	detail.wanted:SetScript("OnLeave", function()
+		GameTooltip:Hide()
+	end)
+
+	detail.killed = Style.Check(detail, "Killed")
+	Style.Ink(detail.killed.label)
+	detail.killed:SetPoint("RIGHT", detail.wanted, "LEFT", -48, 0)
+	detail.killed:SetScript("OnClick", function(self)
+		if selected then
+			Hunt.SetMarked(selected, not Hunt.IsKilled(selected))
+			self:SetChecked(Hunt.IsKilled(selected))
+			Style.Sound("click")
+		end
+	end)
+	detail.killed:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText("Killed")
+		if selected and Hunt.Kills(selected) > 0 then
+			GameTooltip:AddLine("You have a logged kill on this rare.", 1, 1, 1, true)
+		else
+			GameTooltip:AddLine("Mark it as killed by hand, for kills made before you had the addon. It then counts toward your progress.", 1, 1, 1, true)
+		end
+		GameTooltip:Show()
+	end)
+	detail.killed:SetScript("OnLeave", function()
 		GameTooltip:Hide()
 	end)
 

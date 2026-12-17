@@ -106,7 +106,7 @@ function DB.Load()
 	db.timers = db.timers or {} -- [npcID] = respawn record, see Respawn.lua
 	db.loot = db.loot or {} -- [npcID] = { [itemID] = timesSeen }
 	db.ignored = db.ignored or {} -- [npcID] = true
-	db.kills = db.kills or {} -- [npcID] = { n, first, last } kills this account got credit for
+	db.kills = db.kills or {} -- [npcID] = { n, first, last, marked } kills this account got credit for; marked = killed by the player's word, n = 0
 	db.wanted = db.wanted or {} -- [npcID] = true
 	db.wantedItems = db.wantedItems or {} -- [itemID] = true
 	db.names = db.names or {} -- [locale] = { [npcID] = localized name }

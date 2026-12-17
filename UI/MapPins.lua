@@ -547,7 +547,7 @@ Redraw = function()
 			if Hunt.IsWanted(item.id) then
 				wanted = true
 			end
-			if Hunt.Kills(item.id) == 0 then
+			if not Hunt.IsKilled(item.id) then
 				killedAll = false
 			end
 		end

@@ -181,6 +181,8 @@ local function FillBlock(block, item)
 	local kills = Hunt.Kills(npcID)
 	if kills > 0 then
 		lines[#lines + 1] = GREY .. "Killed by you: " .. WHITE .. kills .. "|r"
+	elseif Hunt.IsMarked(npcID) then
+		lines[#lines + 1] = GREY .. "Marked as killed|r"
 	elseif rec and (rec.kills or 0) > 0 then
 		lines[#lines + 1] = GREY .. "Deaths witnessed: " .. WHITE .. rec.kills .. "|r"
 	end

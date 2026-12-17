@@ -41,6 +41,9 @@ function Hunt.Credit(npcID, guid)
 		kills = { n = 0, first = now }
 		ns.db.kills[npcID] = kills
 	end
+	-- A rare marked by hand gets its first real kill: it is now a logged kill.
+	kills.first = kills.first or now
+	kills.marked = nil
 	kills.n = kills.n + 1
 	kills.last = now
 	ns.Fire("RARE_KILLED", npcID, kills.n)
@@ -57,9 +60,54 @@ function Hunt.Kills(npcID)
 	return 0
 end
 
---- killedRares, knownRares
-function Hunt.Progress()
-	local killed = 0
+--- True when the rare has a logged kill or was marked as killed by hand.
+function Hunt.IsKilled(npcID)
+	return ns.db.kills[npcID] ~= nil
+end
+
+--- True when the rare is marked as killed by hand and has no logged kill.
+function Hunt.IsMarked(npcID)
+	local kills = ns.db.kills[npcID]
+	return kills ~= nil and kills.marked == true and kills.n == 0
+end
+
+--- Marks a rare as killed by hand (for kills made before the addon was
+-- installed), or takes the mark off. Logged kills are never removed.
+-- Returns true when something changed.
+function Hunt.SetMarked(npcID, marked)
+	if not npcID or not Rares.Get(npcID) then
+		return false
+	end
+	local kills = ns.db.kills[npcID]
+	if marked then
+		if kills then
+			return false
+		end
+		ns.db.kills[npcID] = { n = 0, marked = true }
+	else
+		if not Hunt.IsMarked(npcID) then
+			return false
+		end
+		ns.db.kills[npcID] = nil
+	end
+	ns.Fire("RARE_UPDATED", npcID)
+	return true
+end
+
+--- killedRares, knownRares. With a mapID, only rares that spawn on that map.
+function Hunt.Progress(mapID)
+	local killed, total = 0, 0
+	if mapID then
+		for npcID, entry in pairs(Rares.All()) do
+			if entry.spawns and entry.spawns[mapID] then
+				total = total + 1
+				if ns.db.kills[npcID] then
+					killed = killed + 1
+				end
+			end
+		end
+		return killed, total
+	end
 	for npcID in pairs(ns.db.kills) do
 		if Rares.Get(npcID) then
 			killed = killed + 1

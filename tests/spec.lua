@@ -560,6 +560,35 @@ Journal.SetFilter("level", "any")
 Journal.SetFilter("tab", "todo")
 check("not-killed tab leaves out killed rares", not Ids():find("100") and Ids():find("101"), Ids())
 
+local zoneKilled, zoneTotal = Hunt.Progress(1429)
+local expectKilled, expectTotal = 0, 0
+for npcID, entry in pairs(ns.Rares.All()) do
+	if entry.spawns[1429] then
+		expectTotal = expectTotal + 1
+		if Hunt.IsKilled(npcID) then expectKilled = expectKilled + 1 end
+	end
+end
+check("zone progress counts the zone's rares", zoneTotal == expectTotal and zoneKilled == expectKilled and zoneTotal < known,
+	zoneKilled .. "/" .. zoneTotal)
+check("zone progress includes its killed rare", zoneKilled >= 1)
+
+check("a rare can be marked as killed", Hunt.SetMarked(101, true) and Hunt.IsKilled(101) and Hunt.IsMarked(101) and Hunt.Kills(101) == 0)
+check("a mark counts toward progress", (Hunt.Progress()) == killed + 1)
+Journal.Refresh()
+check("not-killed tab leaves out marked rares", not Ids():find("101"), Ids())
+Journal.Select(101)
+Journal.Select(nil)
+check("marking twice changes nothing", not Hunt.SetMarked(101, true))
+check("a logged kill cannot be unmarked", not Hunt.SetMarked(100, false) and Hunt.Kills(100) == killsBefore + 1)
+check("a mark can be taken off", Hunt.SetMarked(101, false) and not Hunt.IsKilled(101) and (Hunt.Progress()) == killed)
+Hunt.SetMarked(101, true)
+T.Fire("PARTY_KILL", "Player-1-0001", Guid(101, "KILL000003"))
+local markedKills, markedFirst = Hunt.Kills(101)
+check("a real kill on a marked rare is logged", markedKills == 1 and markedFirst ~= nil and not Hunt.IsMarked(101))
+check("a logged kill on a once-marked rare stays", not Hunt.SetMarked(101, false) and Hunt.IsKilled(101))
+ns.db.kills[101] = nil
+Journal.Refresh()
+
 -------------------------------------------------------------------------------
 section("wanted list")
 check("nothing wanted at first", not Hunt.IsWanted(101))
