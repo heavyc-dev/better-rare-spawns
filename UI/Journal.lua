@@ -21,6 +21,7 @@ local ROW_TOP = -110 -- top of the first row, from the top of the frame
 local ROW_HEIGHT = 40
 local ROW_PITCH = 44 -- one row to the next
 local LIST_BOTTOM = ROW_TOP - (PER_PAGE / 2 - 1) * ROW_PITCH - ROW_HEIGHT
+local FOOTER_X = 182 -- centre of the page number, and of the "killed X / Y" line above it
 
 local TABS = {
 	{ key = "all", title = "All rares", icon = "Interface\\Icons\\INV_Misc_Book_09", tip = "Every rare the addon knows." },
@@ -969,7 +970,7 @@ local function CreateListView()
 	listView.empty:SetWidth(PAGE_WIDTH - 20)
 
 	listView.count = Style.Ink(listView:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
-	listView.count:SetPoint("TOPRIGHT", frame, "TOPLEFT", LEFT + PAGE_WIDTH, LIST_BOTTOM - 3)
+	listView.count:SetPoint("TOP", frame, "TOPLEFT", FOOTER_X, LIST_BOTTOM - 3)
 end
 
 local function CreateDetail()
@@ -1233,7 +1234,7 @@ local function Create()
 	frame.prev = CreateArrow("Prev", 50)
 	frame.next = CreateArrow("Next", 314)
 	frame.pageText = Style.Ink(frame:CreateFontString(nil, "OVERLAY", "GameFontNormal"))
-	frame.pageText:SetPoint("CENTER", frame, "BOTTOMLEFT", 182, 105)
+	frame.pageText:SetPoint("CENTER", frame, "BOTTOMLEFT", FOOTER_X, 105)
 
 	frame:EnableMouseWheel(true)
 	frame:SetScript("OnMouseWheel", function(_, delta)
