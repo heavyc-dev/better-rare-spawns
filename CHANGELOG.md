@@ -7,8 +7,8 @@
   your progress. A kill the addon logged itself cannot be unticked.
 - The journal's "killed X / Y" count is for the zone when the list is narrowed to one (the "This zone" tab or the
   zone list), for example "killed 7 / 12 in Elwynn Forest".
-- The journal's "killed X / Y" line is printed in the darker ink of the page text and no longer runs into the
-  bottom-right rare of a full page.
+- The journal's "killed X / Y" line is printed in the darker ink of the page text, centred above the page number,
+  and no longer runs into the bottom-right rare of a full page.
 
 ## 1.5.2
 
